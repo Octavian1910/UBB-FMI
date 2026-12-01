@@ -1,0 +1,366 @@
+===========================================
+BAZELE LISP
+===========================================
+
+Lectia1. Ce e o lista in LISP?
+in LISP avem 2 obiecte de baza:
+1)atomi - numere si simboluri ; pot sa fie numere,simbolurti, siruri de caractere
+ex: 10, A ,ABC, "SALUT"
+2)liste - secvente de atomi si/sau alte liste
+
+
+ex:
+5  ;atom numeric
+'A ;simbol
+'ABC simbol
+'(1 2 3) ;lista
+'(A B C) ;lista
+'(A (B C) D) ;lista neliniara
+
+Apostrof ' inseaman ca nu vrem sa evaluam expresia,ci vrem sa o tratam ca data
+EX: 'A => A
+    (A) => LISP incearca sa execute fuinctia A, daca nu exista obtinem o eroare
+
+De aceea cand lucram cu liste folosim apostroful:
+'(1 2 3)
+
+Daca scriem A LISP incearca sa i afle valoarea.
+De acceas scriem 'A <=> (QUOTE A)
+
+
+(+ 2 3) => 5
+'(+ 2 3) => (+ 2 3)
+
+O lista arata asa :
+'(A B C)
+(A B C) ar incerca sa interpreteze A ca functie iar B si C ca argumente
+
+DIFERENTA DINTRE CELE 4 SITUATII:
+A - evalueaza simbolul A
+'A - returneaza simbolul A
+(A) - apeleaza functia A
+'(A) - returneaza o lista cu un element A
+
+
+LECTIA2. Cele mai importante functii
+
+
+O lista in LISP se descompune in 2 parti:
+1)CAR  = primul element
+2)CDR = lista fara primul element
+
+ex: '(1 2 3 4)
+(CAR '(1 2 3 4)) -> 1
+
+CONS construieste o lista , primeste 2 argumente:
+1)primul:element de adaugat
+2)al doilea: lista in care l adaugam
+(CONS 1 '(2 3 4)) -> (1 2 3 4)
+
+===============================
+	CAR	||       CDR
+		||	 
+		||
+	10	||      (20 30) 
+		||
+		||
+	primul	||     restul listei
+	element	||
+		||
+		||
+===============================
+
+CONS:
+ 10 + (20 30) -> (10 20 30)
+
+
+Alte functii esentiale:
+
+ATOM - verifica daca e atom
+NULL - verifica daca e NIL
+NUMBERP - verififca daca e numar
+LISTP - verifica daca e lista
+EQUAL - compara 2 expresii
+LENGTH - numara elementele la nivel superificial
+APPEND - concateneaza liste
+LIST - contruieste o lista
+
+EX:
+(ATOM 'A) -> T
+(ATOM '(A B)) -> NIL
+(NULL NIL) -> T
+(NUMBERP 10) -> T
+(LENGTH '(1 2 3)) -> 3
+(APPEND '(1 2) '(3 4)) -> (1 2 3 4)
+IMPORTANT : T = TRUE ; NIL = FALSLE si reprezinta lista vida ()
+
+LISP prelucreaza S-expresii.
+O S-expresie poate sa fie: 
+-un atom
+-o lista
+-o pereche cu punct
+
+A
+10
+"Salut"
+(A B C)
+(A . B)
+
+===========================================
+DATE VS FORME EVALUABILE
+===========================================
+(+ 2 3) este o forma evaluabila
+'(2 + 3) este o data
+
+
+
+REAMINTIM:
+
+S-expresia (e) poate sa fie:
+1)atom(a)
+2)lista(l)
+3)pereche cu punct(pp)
+
+Un atom e cea mai simpla unitate de date
+3 CATEGORII DE ATOMI:
+1)ATOM NUMERIC(n)
+10
+-5
+3.14
+
+2)ATOM SIR DE CARACTERE(C)
+"Salut"
+"Programare"
+
+3)SIMBOL echivalente conceptului de variabila
+A
+ABC
+NUMAR 
+
+
+
+
+(A 10 (B C)) 
+Lista vida este () sau NIL
+!ATENTIE!
+NIL - LISTA VIDA
+(NIL) - LISTA VIDA CU UN SINGUR ELEMENT : NIL
+
+SUNT DIFERITEEEE
+
+
+
+===========================================
+LECTIA 2
+===========================================
+FIECARE CELULA PASTREAZA VALOAREA SI LEGATURA SPRE RESTUL LISTEI
+
+(A B C) se poate scrie si (A .(B .(C . NIL)))
+
+
+(CAR '(A B C)) => A
+(CDR '(A B C)) => (B C)
+
+(CONS 'A 'B) => (A . B)
+(CONS 'A '(B C)) => (A B C) deoarece al doilea argument este deja o lista iar A este adaugat in fata ei
+
+
+pt al doilea element:
+(CAR (CDR '(A B C D))) <==> (CADR '(A B C D))
+
+
+pt al treilea element:
+
+(CAR (CDR (CDR '(A B C D)))) <==> CADDR
+
+lista fara primele 2 elemnete:
+
+(CDR (CDR '(A B C D))) => CDDR
+
+Regulă: citim operațiile din interior spre exterior.
+
+
+===========================================
+LECTIA 3 LIST,APPEND,LENGTH
+===========================================
+
+LIST - construieste o lista
+ex: (LIST 'A 'B 'C) => (A B C)
+    (LIST '(A B) 'C) => ((A B) C)
+
+APPEND - CONCATENEAZA LISTE
+
+(APPEND '(A B) '(C D)) => (A B C D)
+
+(APPEND '(1 2) '(3 4) '(5 6)) => (1 2 3 4 5 6)
+
+CONS VS APPEND
+
+(CONS 'A '(B C)) => (A B C)
+(APPEND '(A B) '(C)) => (A B C)
+
+
+CONS ADAUGA UN SINGUR ELEMENT IN FATA UNEI LISTE IAR APPEND CONCATENEAZA LISTE
+
+LENGTH - numara elementele superficial
+
+
+(LENGTH '(A B C D)) => 4
+
+(LENGTH '(A (B C) D)) => 3
+
+
+===========================================
+PREDICATELE DE BAZA
+===========================================
+
+PREDICATELE RETURNEAZ T sau NIL
+UN predicat e o functie care verifica o proprietate
+
+1)ATOM - verifica daca un argument e atom
+(ATOM 'A) => T
+(ATOM '(A B)) => NIL
+(ATOM 10) => T
+
+2)LISTP - verifica daca argumentul este lista
+(LISTP 'A) => NIL
+(LISTP '(A B)) => T
+(LISTP NIL) => T
+
+ATENTIE NIL ESTE UN CAZ SPECIAL ESTE CONSIDERAT ATAT ATOM CAT SI LISTA VIDA
+(ATOM NIL) => T
+(LISTP NIL) => T
+
+3.NULL - verifica daca argumentul este NIL
+(NULL NIL) => T
+(NULL '(A B)) => NIL
+(NULL 'A) => NIL
+
+
+4.NUMBERP verifica daca argumentul este numar
+(NUMBERP 10) -> T
+(NUMBERP 'A) -> NIL
+(NUMBERP 3.14) -> T
+
+5.EQUAL - verifica daca 2 S-expresii sunt echivalente , adica au aceeasi structura
+
+(EQUAL '(A B) '(A B)) -> T
+(EQUAL '(A B) '(A (B))) -> NIL
+
+===========================================
+OPERATIILE LOGICE
+===========================================
+
+NOT - neaga o conditie
+(NOT NIL) -> T
+(NOT T) -> NIL
+
+AND - si ; toate argumentele trb sa fie diferite de NIL
+(AND T T) -> T
+(AND T NIL) -> NIL
+(AND T T T) -> T
+ATENTIE  returneaza valoarea ULTIMULUI element daca toate sunt diferite de NIL
+(AND T 10) -> 10
+
+
+OR - SAU este suficient ca doar unul sa fie diferit de NIL
+(OR NIL T) -> T
+(OR NIL NIL) -> NIL
+(OR 10 NIL) -> 10
+ATENTIE  Se opreste la primul argument diferit de NIL si returneaza chiar acea valoarea
+
+Spre deosebire de functiile obisnuite , AND si OR returneaza chiar acea valoare
+
+===========================================
+COND(ramificarea prelucarilor)
+===========================================
+Este asemanator cu if / if else / else din C sau Java
+
+VERIFICAREA UNUI NR DACA E POZITIV:
+
+(COND
+  ((> X 0) 'POZITIV)
+  (T 'NEGATIV)
+)
+
+
+(COND
+    (conditie1 rezultat1)
+    (conditie2 rezultat2)
+    (conditie3 rezultat3)
+)
+
+COMPARAREA A 2 NR
+
+(COND
+  ((> X 5) 'MARE)
+  ((< X 5) 'MIC)
+  (T 'EGAL)
+)
+
+ATENTIE O CLAUZA POATE SA AIBA MAI MULTE EXPRESII
+(COND
+  ( (> X 5)
+    (LIST 'A)   => (A)
+    (CONS 'A '(B))  => (A B)
+  ) 
+  (T 'A)
+)
+
+=> (A B) pt X = 10 de ex deoarece returneaza ULTIMA expresie evlauta din clauza selectata , nu prima
+
+===========================================
+LECTIA 6 - DEFUN defineste o functie noua
+===========================================
+
+1) FUNCTIE CU UN PARAMETRU
+(DEFUN DUBLU (X)
+  (* X 2)
+)
+
+
+(DEFUN nume (parametri)
+    corpul_functiei
+)
+
+(DUBLU 5)
+
+2) FUNCTIE CU 2 PARAMETRII
+(DEFUN MAXIM (X Y)
+   (COND
+     ((> X Y) X)
+     (T Y)
+   )
+)
+
+(MAXIM 10 5)
+
+
+ATENTIE
+
+(DEFUN F (X Y)
+    (+ X Y)
+    (* X Y)
+)
+F(2,3) => 6 deoarece se returneaza doar ultima expresie evaluata adica (* 2 3)
+TT
+
+
+===========================================
+RECURSIVITATEA
+===========================================
+REPETAM:
+CAR - PRIMUL ELEM
+CDR - LISTA RAMASA
+NULL 0 VERIFICAM DACA LISTA ESTE VIDA
+
+EX1)Suma atomilor numerici de la nivel superificial
+
+
+(defun suma(l)
+   (cond
+    
+
+
+   )
+)

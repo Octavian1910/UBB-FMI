@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drill C Sockets TCP & Concurență fork() - Ghid Interactiv de Laborator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    code, pre, .font-mono {
+      font-family: 'Fira Code', monospace;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur sticky top-0 z-30 px-4 lg:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="h-9 w-9 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-mono font-bold text-lg shadow-inner">
+        TCP
+      </div>
+      <div>
+        <h1 class="text-sm font-bold text-slate-100 tracking-tight flex items-center gap-2">
+          C Sockets Drill Lab
+          <span class="text-xs font-mono font-normal px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">TCP &amp; fork() Concurent</span>
+        </h1>
+        <p class="text-xs text-slate-400">Pregătire practică de laborator: listen, accept, send/recv &amp; multiprocesare</p>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-2 sm:space-x-4">
+      <div class="hidden sm:flex items-center gap-4 text-xs font-mono bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+        <div>Scor: <span id="scoreBadge" class="text-cyan-400 font-bold">0</span> / <span id="totalBadge" class="text-slate-400">0</span></div>
+        <div class="w-px h-3 bg-slate-700"></div>
+        <div>Acuratețe: <span id="accuracyBadge" class="text-emerald-400 font-bold">0%</span></div>
+      </div>
+      <button id="toggleCheatsheetBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>Cheatsheet Rapid TCP</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Body Layout -->
+  <div class="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto p-4 sm:p-6 gap-6">
+
+    <!-- Left Control Panel: Categories & Progress -->
+    <aside class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
+      <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-4">
+        <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Module de Exersat TCP</h2>
+        <div id="categoryContainer" class="flex flex-col gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Progres Categorie</span>
+          <span id="catProgressLabel" class="text-xs font-mono text-cyan-400">0%</span>
+        </div>
+        <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800">
+          <div id="catProgressBar" class="bg-gradient-to-r from-cyan-500 to-indigo-500 h-full w-0 transition-all duration-300"></div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between">
+          <button id="resetCategoryBtn" class="text-xs text-slate-400 hover:text-rose-400 transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Resetează modulul curent
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Tips Box -->
+      <div class="bg-slate-900/40 border border-slate-800/60 rounded-xl p-4 text-xs text-slate-400 space-y-2">
+        <div class="text-amber-400 font-semibold flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Capcană clasică de examen:
+        </div>
+        <p>În serverul concurent cu <code class="text-slate-200 font-mono">fork()</code>, în copil <strong>închizi socketul de ascultare</strong> (<code class="text-slate-200 font-mono">close(s)</code>), iar în procesul părinte <strong>închizi socketul clientului</strong> (<code class="text-slate-200 font-mono">close(c)</code>)!</p>
+      </div>
+    </aside>
+
+    <!-- Center Workspace: Interactive Drill Card -->
+    <main class="flex-1 flex flex-col gap-4">
+      <div id="drillCard" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl flex flex-col justify-between min-h-[500px]">
+        
+        <!-- Header of current drill -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span id="drillCategoryTag" class="text-xs font-mono px-2.5 py-1 rounded bg-slate-800 text-cyan-400 border border-slate-700">Modul</span>
+              <span id="drillIndexTag" class="text-xs font-mono text-slate-500">Exercițiul 1 din X</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="showHintBtn" class="text-xs px-2.5 py-1 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition flex items-center gap-1">
+                <span>💡 Indiciu</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Problem Prompt -->
+          <h2 id="drillTitle" class="text-lg sm:text-xl font-bold text-slate-100 mb-2 leading-snug">
+            Titlu problemă
+          </h2>
+          <p id="drillPrompt" class="text-sm text-slate-300 leading-relaxed mb-5">
+            Descrierea cerinței exacte.
+          </p>
+
+          <!-- Code Context Preview -->
+          <div class="mb-4">
+            <div class="text-xs font-mono text-slate-400 mb-1 flex justify-between items-center">
+              <span>Context Cod C:</span>
+              <span class="text-slate-500 text-[11px]">* scrie exclusiv linia solicitată</span>
+            </div>
+            <div class="relative bg-slate-950 rounded-xl border border-slate-800/90 p-4 font-mono text-xs sm:text-sm text-slate-300 overflow-x-auto custom-scrollbar">
+              <pre id="codeContextPre" class="leading-relaxed"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input Area & Actions -->
+        <div>
+          <!-- Hint Area (hidden by default) -->
+          <div id="hintBox" class="hidden mb-3 p-3 rounded-lg bg-amber-950/30 border border-amber-800/50 text-xs text-amber-200/90">
+            <strong>Indiciu:</strong> <span id="hintText"></span>
+          </div>
+
+          <!-- User input form -->
+          <form id="drillForm" class="flex flex-col gap-3" onsubmit="event.preventDefault(); checkAnswer();">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="relative flex-1">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 font-mono text-sm">
+                  &gt;
+                </div>
+                <input 
+                  type="text" 
+                  id="userCodeInput" 
+                  autocomplete="off" 
+                  spellcheck="false"
+                  placeholder="Scrie exact codul C aici..." 
+                  class="w-full pl-8 pr-4 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl font-mono text-xs sm:text-sm text-cyan-300 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-inner"
+                >
+              </div>
+              <button 
+                type="submit" 
+                id="submitBtn" 
+                class="px-6 py-2.5 bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white font-medium text-xs sm:text-sm rounded-xl transition shadow-lg shadow-cyan-950 flex items-center justify-center gap-1.5"
+              >
+                <span>Verifică</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              </button>
+            </div>
+          </form>
+
+          <!-- Feedback & Deep Explanation Box -->
+          <div id="feedbackBox" class="hidden mt-4 p-4 rounded-xl border text-xs sm:text-sm">
+            <div class="flex items-start gap-2.5 mb-2">
+              <span id="feedbackIcon" class="text-base"></span>
+              <div>
+                <h4 id="feedbackTitle" class="font-bold"></h4>
+                <p id="feedbackDesc" class="text-xs text-slate-300 mt-0.5"></p>
+              </div>
+            </div>
+
+            <!-- Expected Code Display -->
+            <div id="expectedCodeContainer" class="hidden mt-3 pt-3 border-t border-slate-800">
+              <div class="text-[11px] font-mono uppercase text-slate-400 mb-1">Soluția Corectă:</div>
+              <div class="font-mono text-xs bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-cyan-400 overflow-x-auto" id="expectedCodeText"></div>
+            </div>
+
+            <!-- Explicație detaliată -->
+            <div id="explanationContainer" class="mt-3 pt-3 border-t border-slate-800 text-xs text-slate-300 space-y-1.5">
+              <div class="font-bold text-slate-200 flex items-center gap-1 text-xs">
+                <span>🧠 De ce facem așa? (Logică de sistem &amp; rețele):</span>
+              </div>
+              <p id="explanationText" class="leading-relaxed text-slate-300"></p>
+            </div>
+
+            <!-- Next button -->
+            <div class="mt-4 flex justify-end">
+              <button id="nextDrillBtn" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                <span>Următorul Exercițiu</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Cheatsheet Modal -->
+  <div id="cheatsheetModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-3 h-3 rounded-full bg-cyan-400"></div>
+          <h3 class="font-bold text-slate-100 text-base">Cheatsheet Complet TCP în C &amp; Concurrency (fork)</h3>
+        </div>
+        <button id="closeCheatsheetBtn" class="text-slate-400 hover:text-slate-100 p-1 rounded-lg hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="p-6 overflow-y-auto space-y-6 custom-scrollbar text-xs sm:text-sm">
+        
+        <!-- Table: Funcții Cheie TCP -->
+        <div>
+          <h4 class="font-bold text-cyan-400 mb-2 font-mono uppercase tracking-wider text-xs">1. Primitivele Specifice TCP</h4>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left font-mono text-xs">
+              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="p-3">Funcție</th>
+                  <th class="p-3">Apel Tipic</th>
+                  <th class="p-3">Rol &amp; Semnificație</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 text-slate-300">
+                <tr class="hover:bg-slate-800/40">
+                  <td class="p-3 text-cyan-300 font-bold">socket (TCP)</td>
+                  <td class="p-3">socket(AF_INET, SOCK_STREAM, 0)</td>
+                  <td class="p-3 font-sans text-slate-400"><code class="text-amber-300">SOCK_STREAM</code> asigură flux continuu de octeți fiabil (TCP).</td>
+                </tr>
+                <tr class="hover:bg-slate-800/40">
+                  <td class="p-3 text-cyan-300 font-bold">listen</td>
+                  <td class="p-3">listen(s, 5)</td>
+                  <td class="p-3 font-sans text-slate-400">Doar pe server: pune socketul în mod pasiv și definește coada (backlog).</td>
+                </tr>
+                <tr class="hover:bg-slate-800/40">
+                  <td class="p-3 text-emerald-300 font-bold">accept</td>
+                  <td class="p-3">c = accept(s, (struct sockaddr *)&amp;client, &amp;l)</td>
+                  <td class="p-3 font-sans text-slate-400">Extrage prima conexiune din coadă și returnează un <strong>socket NOU</strong> (<code class="text-cyan-300">c</code>).</td>
+                </tr>
+                <tr class="hover:bg-slate-800/40">
+                  <td class="p-3 text-indigo-300 font-bold">connect</td>
+                  <td class="p-3">connect(c, (struct sockaddr *)&amp;server, sizeof(server))</td>
+                  <td class="p-3 font-sans text-slate-400">Doar pe client: execută Three-Way Handshake cu serverul.</td>
+                </tr>
+                <tr class="hover:bg-slate-800/40">
+                  <td class="p-3 text-amber-300 font-bold">send</td>
+                  <td class="p-3">send(c, buf, len, 0)</td>
+                  <td class="p-3 font-sans text-slate-400">Trimite date peste conexiunea stabilită (nu cere adrese ca sendto).</td>
+                </tr>
+                <tr class="hover:bg-slate-800/40">
+                  <td class="p-3 text-amber-300 font-bold">recv</td>
+                  <td class="p-3">recv(c, buf, len, 0)</td>
+                  <td class="p-3 font-sans text-slate-400">Returnează: &gt;0 (octeți citiți), <strong>0 (conexiune închisă de client)</strong>, &lt;0 (eroare).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pattern Server Concurent cu fork() -->
+        <div class="p-4 rounded-xl border border-slate-800 bg-slate-950 font-mono text-xs space-y-2">
+          <h5 class="text-cyan-300 font-bold font-sans">2. Tiparul Canonic de Server TCP Concurent cu fork():</h5>
+          <pre class="text-slate-300 leading-relaxed overflow-x-auto">
+while(1) {
+    l = sizeof(client);
+    c = accept(s, (struct sockaddr *) &amp;client, &amp;l);
+    if (c &lt; 0) continue;
+
+    if (fork() == 0) {
+        // PROCES COPIL: trateaza clientul c
+        close(s); // Copilul NU mai are nevoie de socketul de ascultare!
+        
+        serve_client(c); // comunicare cu send/recv
+        
+        close(c); // la final inchide clientul
+        exit(0);  // procesul copil se termina
+    }
+
+    // PROCES PARINTE: continua ascultarea
+    close(c); // Parintele NU comunica direct, inchide copia lui c!
+}
+          </pre>
+        </div>
+
+        <!-- Diferente majore TCP vs UDP -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl border border-slate-800 bg-slate-950 font-mono text-xs space-y-2">
+            <h5 class="text-cyan-300 font-bold font-sans">TCP (SOCK_STREAM):</h5>
+            <p>• Apeluri: <span class="text-slate-200">connect, listen, accept, send, recv</span></p>
+            <p>• Fără granițe de mesaje (stream continuu de octeți)</p>
+            <p>• <span class="text-amber-300">recv returnează 0</span> când partenerul a închis conexiunea</p>
+            <p>• Socketul 's' ascultă, socketul 'c' transferă date</p>
+          </div>
+          <div class="p-4 rounded-xl border border-slate-800 bg-slate-950 font-mono text-xs space-y-2">
+            <h5 class="text-emerald-300 font-bold font-sans">UDP (SOCK_DGRAM):</h5>
+            <p>• Apeluri: <span class="text-slate-200">sendto, recvfrom</span></p>
+            <p>• Orientat pe datagrame independente</p>
+            <p>• Nu există starea de "conexiune stabilită"</p>
+            <p>• Fiecare pachet conține adresa sursă/destinație</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Comprehensive Database of TCP Questions & Drills
+    const DRILLS = [
+      // 1. Declarări & Inițializări TCP
+      {
+        id: "decl-tcp-1",
+        category: "declarari",
+        categoryName: "1. Declarări & Inițializări TCP",
+        title: "Declararea descriptorilor de socket în server TCP",
+        prompt: "În TCP avem nevoie de un socket de ascultare ('s') și un socket pentru conexiunea dedicată fiecărui client ('c'). Cum declari aceste două variabile întregi?",
+        contextBefore: "#include <sys/types.h>\n#include <sys/socket.h>\n\nint main() {",
+        placeholder: "/* declaratia descriptorilor intregi de socket s si c */",
+        contextAfter: "  socklen_t l;\n  struct sockaddr_in server, client;\n  // ...\n}",
+        solution: "int s, c;",
+        alternatives: ["int s,c;", "int c, s;", "int c,s;"],
+        hint: "Declară două variabile simple de tip 'int' cu numele s și c.",
+        explanation: "În TCP, serverul folosește două tipuri de socketuri: 's' (listening socket, creat cu socket() și pus în modul pasiv) și 'c' (connected socket, returnat de accept() pentru a comunica individual cu un client conectat)."
+      },
+      {
+        id: "decl-tcp-2",
+        category: "declarari",
+        categoryName: "1. Declarări & Inițializări TCP",
+        title: "Inițializarea variabilei pentru dimensiunea structurii client",
+        prompt: "Înainte de apelul accept(), variabila l (de tip socklen_t) trebuie inițializată cu dimensiunea structurii sockaddr_in a clientului. Cum scrii această inițializare?",
+        contextBefore: "socklen_t l;\nstruct sockaddr_in client;\n// in bucla serverului inainte de accept:",
+        placeholder: "l = ...;",
+        contextAfter: "c = accept(s, (struct sockaddr *) &client, &l);",
+        solution: "l = sizeof(client);",
+        alternatives: [
+          "l=sizeof(client);",
+          "l = sizeof(struct sockaddr_in);",
+          "l=sizeof(struct sockaddr_in);"
+        ],
+        hint: "Atribuie variabilei 'l' valoarea 'sizeof(client)'.",
+        explanation: "Parametrul lungimii trimis la accept() este de tip 'valoare-rezultat' (value-result argument). Kernelul trebuie să știe inițial câți octeți are zona alocată pentru adresă, iar după accept() va rescrie în 'l' dimensiunea reală a adresei stocate."
+      },
+      {
+        id: "decl-tcp-3",
+        category: "declarari",
+        categoryName: "1. Declarări & Inițializări TCP",
+        title: "Curățarea memoriei structurii server înainte de configurare",
+        prompt: "Pentru a preveni date reziduale din stivă, curăță structura 'server' cu zerouri folosind memset.",
+        contextBefore: "struct sockaddr_in server;\n// curatam structura complet cu 0:",
+        placeholder: "memset(...);",
+        contextAfter: "server.sin_family = AF_INET;",
+        solution: "memset(&server, 0, sizeof(server));",
+        alternatives: [
+          "memset(&server,0,sizeof(server));",
+          "memset(&server, 0, sizeof(struct sockaddr_in));"
+        ],
+        hint: "memset primește adresa (&server), valoarea (0) și dimensiunea (sizeof(server)).",
+        explanation: "Curățarea structurii cu memset asigură că bytes de padding (ex. câmpul sin_zero) sunt 0, prevenind erori bizare la apelul bind()."
+      },
+
+      // 2. Creare Socket & Conectare Client
+      {
+        id: "client-tcp-1",
+        category: "client",
+        categoryName: "2. Creare Socket & Conectare Client",
+        title: "Crearea socketului TCP pe Client",
+        prompt: "Scrie apelul prin care creezi un socket TCP IPv4 și salvezi descriptorul în variabila c.",
+        contextBefore: "int c;\n// cream socket orientat pe conexiune (TCP):",
+        placeholder: "c = socket(...);",
+        contextAfter: "if (c < 0) {\n  perror(\"Eroare socket client\");\n  return 1;\n}",
+        solution: "c = socket(AF_INET, SOCK_STREAM, 0);",
+        alternatives: [
+          "c=socket(AF_INET, SOCK_STREAM, 0);",
+          "c=socket(AF_INET,SOCK_STREAM,0);",
+          "c = socket(AF_INET, SOCK_STREAM, 0)"
+        ],
+        hint: "Pentru TCP folosim SOCK_STREAM (spre deosebire de UDP unde era SOCK_DGRAM).",
+        explanation: "Parametrul SOCK_STREAM cere nucleului un socket de tip stream ordonat, sigur, bidirecțional bazat pe conexiune, adică protocolul TCP."
+      },
+      {
+        id: "client-tcp-2",
+        category: "client",
+        categoryName: "2. Creare & Conectare Client",
+        title: "Inițierea conexiunii TCP cu connect()",
+        prompt: "Cum apelează clientul funcția connect() pentru a stabili conexiunea cu 'server' pe socketul 'c'?",
+        contextBefore: "struct sockaddr_in server;\n// server configurat cu IP si port...\n// initiem Three-Way Handshake:",
+        placeholder: "connect(...);",
+        contextAfter: "if (connect_res < 0) {\n  perror(\"Conexiunea a esuat\");\n  return 1;\n}",
+        solution: "connect(c, (struct sockaddr *) &server, sizeof(server));",
+        alternatives: [
+          "connect(c, (struct sockaddr *)&server, sizeof(server));",
+          "connect(c,(struct sockaddr *)&server,sizeof(server));",
+          "connect(c, (struct sockaddr *)&server, sizeof(struct sockaddr_in));"
+        ],
+        hint: "connect primește: socketul (c), adresa cu cast ((struct sockaddr *)&server) și sizeof(server).",
+        explanation: "Apelul connect() pornește protocolul de Three-Way Handshake (SYN, SYN-ACK, ACK). Este un apel blocant: funcția nu revine până când conexiunea nu este confirmată de server sau până la timeout."
+      },
+
+      // 3. Server TCP: Listen & Accept
+      {
+        id: "server-tcp-1",
+        category: "server",
+        categoryName: "3. Server TCP: Listen & Accept",
+        title: "Crearea socketului TCP pe Server",
+        prompt: "Cum creezi socketul de ascultare al serverului salvat în s?",
+        contextBefore: "int s;\n// cream socketul de ascultare TCP:",
+        placeholder: "s = socket(...);",
+        contextAfter: "int port = atoi(argv[1]);",
+        solution: "s = socket(AF_INET, SOCK_STREAM, 0);",
+        alternatives: [
+          "s=socket(AF_INET, SOCK_STREAM, 0);",
+          "s=socket(AF_INET,SOCK_STREAM,0);"
+        ],
+        hint: "La fel ca la client, TCP folosește AF_INET și SOCK_STREAM.",
+        explanation: "Atât pe client cât și pe server, socketul se instanțiază identic cu AF_INET și SOCK_STREAM. Diferența constă în apelurile următoare: serverul apelează bind + listen, iar clientul connect."
+      },
+      {
+        id: "server-tcp-2",
+        category: "server",
+        categoryName: "3. Server TCP: Listen & Accept",
+        title: "Legarea socketului de port cu bind()",
+        prompt: "Cum apelezi funcția bind() pentru socketul de ascultare 's' și adresa 'server'?",
+        contextBefore: "server.sin_family = AF_INET;\nserver.sin_port = htons(port);\nserver.sin_addr.s_addr = INADDR_ANY;\n// legam socketul de port:",
+        placeholder: "bind(...);",
+        contextAfter: "if (bind_res < 0) {\n  perror(\"Eroare la bind\");\n  return 1;\n}",
+        solution: "bind(s, (struct sockaddr *) &server, sizeof(server));",
+        alternatives: [
+          "bind(s, (struct sockaddr *)&server, sizeof(server));",
+          "bind(s,(struct sockaddr *)&server,sizeof(server));",
+          "bind(s, (struct sockaddr *)&server, sizeof(struct sockaddr_in));"
+        ],
+        hint: "bind(s, (struct sockaddr *) &server, sizeof(server));",
+        explanation: "bind() asociază socketul anonim nou creat cu un port local și o interfață (INADDR_ANY permițând conexiuni pe orice placă de rețea locală)."
+      },
+      {
+        id: "server-tcp-3",
+        category: "server",
+        categoryName: "3. Server TCP: Listen & Accept",
+        title: "Trecerea în modul pasiv cu listen()",
+        prompt: "Configurează socketul s să asculte conexiuni pasive cu o coadă de așteptare de 5 conexiuni.",
+        contextBefore: "bind(s, (struct sockaddr *) &server, sizeof(server));\n// deschidem coada de ascultare:",
+        placeholder: "listen(...);",
+        contextAfter: "while (1) {\n  // primim clienti\n}",
+        solution: "listen(s, 5);",
+        alternatives: ["listen(s,5);", "listen(s, 7);", "listen(s, 10);"],
+        hint: "listen(descriptor, backlog);",
+        explanation: "listen() transformă un socket activ (implicit) într-un socket pasiv, pregătit să accepte apeluri de conectare de la clienți. Al doilea argument este numărul maxim de conexiuni în așteptare completate în Three-Way Handshake."
+      },
+      {
+        id: "server-tcp-4",
+        category: "server",
+        categoryName: "3. Server TCP: Listen & Accept",
+        title: "Acceptarea clientului cu accept()",
+        prompt: "Cum extragi următorul client din coadă apelând accept() și salvând noul socket în variabila c?",
+        contextBefore: "l = sizeof(client);\n// preluam clientul pe un socket dedicat c:",
+        placeholder: "c = accept(...);",
+        contextAfter: "if (c < 0) continue;",
+        solution: "c = accept(s, (struct sockaddr *) &client, &l);",
+        alternatives: [
+          "c=accept(s, (struct sockaddr *) &client, &l);",
+          "c = accept(s, (struct sockaddr *)&client, &l);",
+          "c=accept(s,(struct sockaddr *)&client,&l);"
+        ],
+        hint: "accept(s, (struct sockaddr *) &client, &l);",
+        explanation: "accept() blochează procesul până vine o conexiune nouă. Returnează un descriptor nou 'c' ce reprezintă linia dedicată exclusiv acelui client. Socketul 's' rămâne neschimbat și continuă să asculte pe port."
+      },
+
+      // 4. Transfer de date TCP (send, recv)
+      {
+        id: "io-tcp-1",
+        category: "io",
+        categoryName: "4. Transfer de date (send, recv)",
+        title: "Trimiterea unui număr uint16_t prin TCP",
+        prompt: "Cum transmiți valoarea din variabila 'numar_net' (de tip uint16_t) către client pe socketul conectat 'c' folosind send?",
+        contextBefore: "uint16_t numar_net = htons(numar);\n// trimitem pe socketul conectat:",
+        placeholder: "send(...);",
+        contextAfter: "// datele au fost trimise catre kernel",
+        solution: "send(c, &numar_net, sizeof(numar_net), 0);",
+        alternatives: [
+          "send(c, &numar_net, sizeof(numar_net), 0);",
+          "send(c,&numar_net,sizeof(numar_net),0);"
+        ],
+        hint: "send are argumentele: socket (c), adresa bufferului (&numar_net), dimensiune (sizeof(numar_net)) și flag-uri (0).",
+        explanation: "La TCP nu mai specificăm adresa de destinație (fără struct sockaddr) deoarece socketul conectat 'c' știe deja exact punctul de destinație în urma operațiunii de handshake."
+      },
+      {
+        id: "io-tcp-2",
+        category: "io",
+        categoryName: "4. Transfer de date (send, recv)",
+        title: "Recepționarea datelor într-un buffer cu recv",
+        prompt: "Cum citești date de pe socketul 'c' în tabloul 'buffer' (cu dimensiunea maximă sizeof(buffer)) salvând numărul de octeți citiți în n?",
+        contextBefore: "char buffer[100];\n// citim date din stream:",
+        placeholder: "int n = recv(...);",
+        contextAfter: "if (n <= 0) break;",
+        solution: "int n = recv(c, buffer, sizeof(buffer), 0);",
+        alternatives: [
+          "int n=recv(c, buffer, sizeof(buffer), 0);",
+          "int n = recv(c, buffer, sizeof(buffer), 0)",
+          "n = recv(c, buffer, sizeof(buffer), 0);"
+        ],
+        hint: "recv(c, buffer, sizeof(buffer), 0);",
+        explanation: "recv() citește din coada de recepție a conexiunii TCP. Returnează numărul de octeți citiți efectiv. Atenție: un apel nu garantează că primești tot ce a trimis partenerul dintr-o dată, TCP fiind un flux nefragmentat de octeți."
+      },
+      {
+        id: "io-tcp-3",
+        category: "io",
+        categoryName: "4. Transfer de date (send, recv)",
+        title: "Detecția închiderii conexiunii (EOF pe TCP)",
+        prompt: "Cum verifici în C dacă apelul recv() indică închiderea normală a conexiunii de către celălalt capăt (deconectare client)?",
+        contextBefore: "int n = recv(c, buffer, sizeof(buffer), 0);\n// verificam daca partenerul a inchis conexiunea:",
+        placeholder: "if (...) { ... }",
+        contextAfter: "  printf(\"Clientul s-a deconectat grațios.\\n\");\n  close(c);\n}",
+        solution: "if (n == 0)",
+        alternatives: [
+          "if(n == 0)",
+          "if (n == 0) {",
+          "if (0 == n)",
+          "if (!n)"
+        ],
+        hint: "recv() întoarce 0 la EOF (End-of-File / FIN packet).",
+        explanation: "Dacă partenerul trimite pachetul FIN (apelează close() sau își termină procesul), recv() întoarce imediat valoarea 0. Dacă apare o eroare de rețea, întoarce -1."
+      },
+
+      // 5. Server Concurent cu fork()
+      {
+        id: "fork-1",
+        category: "fork",
+        categoryName: "5. Server Concurent cu fork()",
+        title: "Crearea procesului copil cu fork()",
+        prompt: "Cum apelezi fork() și salvezi rezultatul în variabila pid_t p?",
+        contextBefore: "c = accept(s, (struct sockaddr *) &client, &l);\n// clonam procesul curent pentru noul client:",
+        placeholder: "pid_t p = ...;",
+        contextAfter: "if (p < 0) { perror(\"Eroare fork\"); continue; }",
+        solution: "pid_t p = fork();",
+        alternatives: ["pid_t p=fork();", "p = fork();", "p=fork();"],
+        hint: "Apelul simplu este: pid_t p = fork();",
+        explanation: "fork() clonează întreg spațiul de memorie și descriptorii de fișiere ai procesului curent. Întoarce 0 în noul proces (copil) și PID-ul copilului în procesul existent (părinte)."
+      },
+      {
+        id: "fork-2",
+        category: "fork",
+        categoryName: "5. Server Concurent cu fork()",
+        title: "Închiderea socketului s în procesul copil",
+        prompt: "În procesul copil (p == 0), de care socket NU mai avem nevoie deloc și trebuie închis imediat?",
+        contextBefore: "if (fork() == 0) {\n  // Suntem in procesul COPIL destinat clientului c:\n  // Inchidem socketul de ascultare al serverului:",
+        placeholder: "close(...);",
+        contextAfter: "  proceseaza_client(c);\n  close(c);\n  exit(0);\n}",
+        solution: "close(s);",
+        alternatives: ["close(s)"],
+        hint: "Închizi socketul 's'.",
+        explanation: "Copilul se ocupă strict de un client specific pe socketul 'c'. El nu mai trebuie să asculte conexiuni noi, deci eliberează imediat referința sa către 's'."
+      },
+      {
+        id: "fork-3",
+        category: "fork",
+        categoryName: "5. Server Concurent cu fork()",
+        title: "Închiderea socketului c în procesul părinte",
+        prompt: "În procesul părinte (după blocul copilului), ce socket trebuie închis imediat pentru a nu bloca conexiunea?",
+        contextBefore: "if (fork() == 0) {\n  close(s);\n  proceseaza_client(c);\n  close(c);\n  exit(0);\n}\n// In procesul PARINTE (care continua bucla while):",
+        placeholder: "close(...);",
+        contextAfter: "// bucla revine la accept(s, ...)",
+        solution: "close(c);",
+        alternatives: ["close(c)"],
+        hint: "Închizi socketul 'c'.",
+        explanation: "Descriptorul 'c' a fost duplicat la fork(). Dacă părintele nu apelează close(c), numărul de referințe către socket nu ajunge niciodată la 0, iar conexiunea TCP nu se va închide chiar dacă copilul își termină execuția!"
+      },
+
+      // 6. Conversii & Network Byte Order
+      {
+        id: "nbo-tcp-1",
+        category: "conversiuni",
+        categoryName: "6. Conversii & Network Byte Order",
+        title: "Conversia unui întreg pe 16 biți primit pe rețea",
+        prompt: "Ai citit din rețea variabila val_net de tip uint16_t. Cum o convertești în ordinea octeților mașinii locale (Host Order) și o salvezi în val_host?",
+        contextBefore: "uint16_t val_net, val_host;\nrecv(c, &val_net, sizeof(val_net), 0);\n// convertim de la Network la Host pe 16 biti:",
+        placeholder: "val_host = ...;",
+        contextAfter: "printf(\"Numar primit: %hu\\n\", val_host);",
+        solution: "val_host = ntohs(val_net);",
+        alternatives: [
+          "val_host=ntohs(val_net);",
+          "val_host = ntohs( val_net );"
+        ],
+        hint: "Network TO Host Short -> ntohs",
+        explanation: "Pe arhitecturi x86 datele sunt stocate Little-Endian, pe când pe rețea standardul este Big-Endian. ntohs asigură că cei 2 octeți sunt interpretați în ordinea corectă."
+      },
+      {
+        id: "nbo-tcp-2",
+        category: "conversiuni",
+        categoryName: "6. Conversii & Network Byte Order",
+        title: "Conversia adresei IP text în binar pe client",
+        prompt: "Completează câmpul sin_addr.s_addr din structura server folosind IP-ul primit ca text în argv[1].",
+        contextBefore: "server.sin_family = AF_INET;\nserver.sin_port = htons(port);\n// transformam \"127.0.0.1\" in binar de retea:",
+        placeholder: "server.sin_addr.s_addr = ...;",
+        contextAfter: "connect(c, (struct sockaddr *) &server, sizeof(server));",
+        solution: "server.sin_addr.s_addr = inet_addr(argv[1]);",
+        alternatives: [
+          "server.sin_addr.s_addr=inet_addr(argv[1]);",
+          "server.sin_addr.s_addr = inet_addr( argv[1] );"
+        ],
+        hint: "inet_addr convertește șirul IP în adresa pe 32 de biți gata aranjată pentru rețea.",
+        explanation: "Funcția inet_addr() convertește un șir precum '192.168.1.5' într-un număr pe 32 de biți (in_addr_t) deja formatat în Network Byte Order."
+      }
+    ];
+
+    // State Variables
+    let currentCategory = "all";
+    let currentDrillIndex = 0;
+    let filteredDrills = [...DRILLS];
+    let score = 0;
+    let attemptedCount = 0;
+    let completedSet = new Set();
+
+    // DOM Elements
+    const categoryContainer = document.getElementById('categoryContainer');
+    const drillCategoryTag = document.getElementById('drillCategoryTag');
+    const drillIndexTag = document.getElementById('drillIndexTag');
+    const drillTitle = document.getElementById('drillTitle');
+    const drillPrompt = document.getElementById('drillPrompt');
+    const codeContextPre = document.getElementById('codeContextPre');
+    const userCodeInput = document.getElementById('userCodeInput');
+    const showHintBtn = document.getElementById('showHintBtn');
+    const hintBox = document.getElementById('hintBox');
+    const hintText = document.getElementById('hintText');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackDesc = document.getElementById('feedbackDesc');
+    const expectedCodeContainer = document.getElementById('expectedCodeContainer');
+    const expectedCodeText = document.getElementById('expectedCodeText');
+    const explanationText = document.getElementById('explanationText');
+    const nextDrillBtn = document.getElementById('nextDrillBtn');
+    const scoreBadge = document.getElementById('scoreBadge');
+    const totalBadge = document.getElementById('totalBadge');
+    const accuracyBadge = document.getElementById('accuracyBadge');
+    const catProgressLabel = document.getElementById('catProgressLabel');
+    const catProgressBar = document.getElementById('catProgressBar');
+    const resetCategoryBtn = document.getElementById('resetCategoryBtn');
+
+    // Cheatsheet Modal Elements
+    const cheatsheetModal = document.getElementById('cheatsheetModal');
+    const toggleCheatsheetBtn = document.getElementById('toggleCheatsheetBtn');
+    const closeCheatsheetBtn = document.getElementById('closeCheatsheetBtn');
+
+    // Categories
+    const CATEGORIES = [
+      { id: "all", name: "Toate Modulele TCP" },
+      { id: "decl", name: "1. Declarări & Inițializări" },
+      { id: "client", name: "2. Creare & Conectare Client" },
+      { id: "server", name: "3. Server: Listen & Accept" },
+      { id: "io", name: "4. Transfer Date (send/recv)" },
+      { id: "fork", name: "5. Server Concurent fork()" },
+      { id: "nbo", name: "6. Conversii & Rețea" }
+    ];
+
+    function mapCatId(catId) {
+      if (catId === 'decl') return 'declarari';
+      if (catId === 'nbo') return 'conversiuni';
+      return catId;
+    }
+
+    function init() {
+      renderCategories();
+      filterCategory("all");
+      setupEventListeners();
+      updateScoreUI();
+    }
+
+    function renderCategories() {
+      categoryContainer.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const queryId = mapCatId(cat.id);
+        const count = cat.id === 'all' 
+          ? DRILLS.length 
+          : DRILLS.filter(d => d.category === queryId).length;
+
+        const btn = document.createElement('button');
+        btn.className = `w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition flex items-center justify-between ${
+          currentCategory === cat.id 
+            ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30' 
+            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+        }`;
+        btn.onclick = () => filterCategory(cat.id);
+        btn.innerHTML = `
+          <span>${cat.name}</span>
+          <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60">${count}</span>
+        `;
+        categoryContainer.appendChild(btn);
+      });
+    }
+
+    function filterCategory(catId) {
+      currentCategory = catId;
+      const queryId = mapCatId(catId);
+      if (catId === 'all') {
+        filteredDrills = [...DRILLS];
+      } else {
+        filteredDrills = DRILLS.filter(d => d.category === queryId);
+      }
+      currentDrillIndex = 0;
+      renderCategories();
+      loadDrill();
+      updateCategoryProgress();
+    }
+
+    function loadDrill() {
+      if (filteredDrills.length === 0) return;
+      const drill = filteredDrills[currentDrillIndex];
+
+      drillCategoryTag.textContent = drill.categoryName;
+      drillIndexTag.textContent = `Exercițiul ${currentDrillIndex + 1} din ${filteredDrills.length}`;
+      drillTitle.textContent = drill.title;
+      drillPrompt.textContent = drill.prompt;
+
+      codeContextPre.innerHTML = `
+<span class="text-slate-500">${escapeHtml(drill.contextBefore)}</span>
+<span class="text-amber-300 font-bold bg-amber-500/10 px-1 py-0.5 rounded border border-amber-500/20">${escapeHtml(drill.placeholder)}</span>
+<span class="text-slate-500">${escapeHtml(drill.contextAfter)}</span>`;
+
+      userCodeInput.value = '';
+      userCodeInput.disabled = false;
+      document.getElementById('submitBtn').disabled = false;
+      userCodeInput.focus();
+
+      hintBox.classList.add('hidden');
+      hintText.textContent = drill.hint;
+
+      feedbackBox.classList.add('hidden');
+      expectedCodeContainer.classList.add('hidden');
+      explanationText.textContent = drill.explanation;
+
+      updateCategoryProgress();
+    }
+
+    function normalizeCode(str) {
+      if (!str) return "";
+      return str
+        .trim()
+        .replace(/\s*([,;=\(\)&*\[\]])\s*/g, '$1')
+        .replace(/\s+/g, ' ')
+        .replace(/;$/, '');
+    }
+
+    function checkAnswer() {
+      const drill = filteredDrills[currentDrillIndex];
+      const rawUser = userCodeInput.value.trim();
+
+      if (!rawUser) return;
+
+      attemptedCount++;
+
+      const normUser = normalizeCode(rawUser);
+      const normSolution = normalizeCode(drill.solution);
+      const isAltMatch = drill.alternatives.some(alt => normalizeCode(alt) === normUser);
+
+      const isCorrect = (normUser === normSolution || isAltMatch);
+
+      feedbackBox.classList.remove('hidden');
+      expectedCodeContainer.classList.remove('hidden');
+      expectedCodeText.textContent = drill.solution;
+
+      if (isCorrect) {
+        if (!completedSet.has(drill.id)) {
+          completedSet.add(drill.id);
+          score++;
+        }
+        feedbackBox.className = "mt-4 p-4 rounded-xl border bg-cyan-950/40 border-cyan-500/40 text-cyan-200 text-xs sm:text-sm";
+        feedbackIcon.textContent = "✅";
+        feedbackTitle.textContent = "Corect! Codul este exact.";
+        feedbackTitle.className = "font-bold text-cyan-400";
+        feedbackDesc.textContent = "Sintaxa și logica respectă standardele de rețea TCP în C.";
+      } else {
+        feedbackBox.className = "mt-4 p-4 rounded-xl border bg-rose-950/40 border-rose-500/40 text-rose-200 text-xs sm:text-sm";
+        feedbackIcon.textContent = "❌";
+        feedbackTitle.textContent = "Sintaxa este diferită sau incompletă!";
+        feedbackTitle.className = "font-bold text-rose-400";
+        feedbackDesc.textContent = "Compară codul tău cu soluția canonică și parcurge explicația de mai jos.";
+      }
+
+      updateScoreUI();
+      updateCategoryProgress();
+    }
+
+    function nextDrill() {
+      currentDrillIndex = (currentDrillIndex + 1) % filteredDrills.length;
+      loadDrill();
+    }
+
+    function updateScoreUI() {
+      scoreBadge.textContent = score;
+      totalBadge.textContent = DRILLS.length;
+      const acc = attemptedCount > 0 ? Math.round((score / attemptedCount) * 100) : 0;
+      accuracyBadge.textContent = `${acc}%`;
+    }
+
+    function updateCategoryProgress() {
+      const inCurrentCat = filteredDrills.map(d => d.id);
+      const doneInCat = inCurrentCat.filter(id => completedSet.has(id)).length;
+      const percent = inCurrentCat.length > 0 ? Math.round((doneInCat / inCurrentCat.length) * 100) : 0;
+
+      catProgressLabel.textContent = `${doneInCat} / ${inCurrentCat.length} (${percent}%)`;
+      catProgressBar.style.width = `${percent}%`;
+    }
+
+    function setupEventListeners() {
+      showHintBtn.addEventListener('click', () => {
+        hintBox.classList.toggle('hidden');
+      });
+
+      nextDrillBtn.addEventListener('click', () => {
+        nextDrill();
+      });
+
+      resetCategoryBtn.addEventListener('click', () => {
+        filteredDrills.forEach(d => completedSet.delete(d.id));
+        currentDrillIndex = 0;
+        loadDrill();
+        updateScoreUI();
+      });
+
+      toggleCheatsheetBtn.addEventListener('click', () => cheatsheetModal.classList.remove('hidden'));
+      closeCheatsheetBtn.addEventListener('click', () => cheatsheetModal.classList.add('hidden'));
+      cheatsheetModal.addEventListener('click', (e) => {
+        if (e.target === cheatsheetModal) cheatsheetModal.classList.add('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !cheatsheetModal.classList.contains('hidden')) {
+          cheatsheetModal.classList.add('hidden');
+        }
+      });
+    }
+
+    function escapeHtml(text) {
+      const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      };
+      return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>

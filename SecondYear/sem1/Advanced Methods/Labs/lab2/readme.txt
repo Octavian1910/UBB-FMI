@@ -1,40 +1,68 @@
-Documentatie Lab - Retea de socializare
+========================================================================
+DOCUMENTATIE LABORATOR 4 - REFACTORIZARE JAVA 8 & FUNCTIONAL PROGRAMMING
+========================================================================
 
-1. Factory si configurare
-- In RepositoryFactory citesc tipul de repo din config.properties (MEMORY, FILE, DB).
-- Am folosit un Map cu Supplier (ex: InMemoryRepository::new sau lambda) ca sa nu mai fac switch clasic. Repository-ul se instantiaza doar cand apelez metoda de create.
-- Daca vreau sa adaug un repo nou, doar il trec in map-ul de suppliers si nu trebuie sa modific restul aplicatiei.
+1. TABEL BUCLE INLOCUITE (MINIM 5 BUCLE REFACTORIZATE CU STREAM API)
+------------------------------------------------------------------------
+Clasa                   | Metoda                 | Operatii Stream API folosite
+------------------------------------------------------------------------
+UserValidator           | validate               | filter, map, toList
+FriendShipValidator     | validate               | filter, map, toList
+Repository              | findAll(Predicate)     | stream, filter, toList
+FriendShipService       | getFriendIds           | stream, filter, map, toList
+FriendShipService       | removeAllFriendships.. | forEach (peste colectie)
+NetworkService          | getNumberOfCommunities | stream, filter, count
+NetworkService          | getMostSociableComm... | stream, max, map, orElseGet
+AbstractFileRepository  | loadFromFile           | IntStream.range, filter, forEach
+AbstractFileRepository  | writeToFile            | stream, map (method reference), toList
 
-2. Gestionare fisiere si erori
-- Daca fisierul text nu exista cand porneste aplicatia, nu dau crash. Verific cu Files.exists(), iar daca lipseste, aplicatia pleaca cu repo-ul gol. Fisierul se creaza automat la primul add() prin Files.createDirectories() si Files.write().
-- Pentru linii corupte (date aiurea, format gresit, id-uri care nu-s numere), am pus try-catch in forEach. Daca o linie crapa la parsare, se afiseaza un mesaj de eroare in consola si se trece mai departe, ca sa nu pierdem restul datelor valide.
 
-3. SOLID si Design Patterns
-- SRP: User/FriendShip tin datele, validatorii doar verifica, AbstractFileRepository se ocupa de fisiere, serviciile au logica de business, iar Console doar afiseaza.
-- OCP: Pot adauga usor reguli noi de validare sau tipuri de repo fara sa rescriu codul existent.
-- LSP: Orice repo concret poate inlocui direct interfata Repository peste tot in proiect.
-- ISP: Interfetele sunt mici si contin doar ce trebuie (Entity, Validator, Repository).
-- DIP: Serviciile depind doar de interfetele Repository si Validator, nu de clase concrete.
-- Patterns:
-  * Factory: RepositoryFactory pentru crearea repo-urilor.
-  * Template Method: in AbstractFileRepository (loadFromFile si writeToFile sunt scheletul, iar clasele copil implementeaza extractEntity si createEntityAsString).
-  * Strategy: interfata Validator cu implementarile UserValidator si FriendShipValidator.
+2. INTERFETE FUNCTIONALE UTILIZATE SI LOCALIZARE
+------------------------------------------------------------------------
+- Predicate<T>:
+  * Repository.findAll(Predicate<E> filter)
+  * UserValidator si FriendShipValidator (in record-ul ValidationRule)
+  * UserCriteria (metode statice care compun filtre)
+- Supplier<T>:
+  * RepositoryFactory (in map-urile de creare pe baza tipului)
+- Consumer<T>:
+  * Folosit intern in forEach (ex: adaugarea entitatilor sau parcurgerea BFS/DFS)
+- Function<T, R>:
+  * Folosit in stream.map() pentru extragerea campurilor si transformarea entitatilor
+- Comparator<T>:
+  * Folosit in NetworkService.getMostSociableCommunity (Comparator.comparingInt)
 
-4. Modificari cu Stream API si Functional
-- In UserValidator si FriendShipValidator am facut un record intern ValidationRule(Predicate, String):
-  * L-am folosit ca sa leg conditia de mesajul de eroare intr-un mod imutabil si scurt, fara boilerplate (fara getteri, equals etc.).
-  * In validate() parcurg lista de reguli cu stream(): filtrez ce nu respecta predicatul, iau mesajul de eroare cu map() si le strang intr-o lista cu toList(). Nu mai am niciun if si niciun StringBuilder.
-- In interfata Repository am pus o metoda default findAll(Predicate filter) care filtreaza entitatile direct cu Stream.
-- In FriendShipService am inlocuit buclele pentru extragerea prietenilor cu stream(), filter(), map() si toList().
-- In NetworkService am folosit stream() cu max() si comparator pentru a gasi cea mai sociabila comunitate.
 
-Unde am inlocuit cod vechi cu Stream:
-- Citire fisiere: in loc de BufferedReader si while(readLine), am folosit Files.lines() cu filter() si forEach().
-- Scriere fisiere: in loc de BufferedWriter si for clasic, am folosit Files.write() cu entities.values().stream().map().toList().
-- Validari: in loc de if-uri multe si StringBuilder, am folosit lista de reguli cu stream().filter().map().toList().
-- Extragere prieteni: in loc de for si if, am pus repository.findAll().stream().filter().map().toList().
-- Teste: in loc de 6 linii de try-catch pentru fiecare eroare asteptata, am facut metoda assertThrows() cu lambda intr-o singura linie.
+3. DECIZII DE ARHITECTURA SI JUSTIFICARI
+------------------------------------------------------------------------
+A. Optional in Repository:
+   Interfata Repository foloseste Optional<E> pentru metodele findById, remove si update.
+   Justificare:
+   Evita riscul de NullPointerException la nivelul apelantilor din Service si UI.
+   Obliga codul client sa trateze explicit cazul in care o entitate nu exista
+   prin metode functionale sigure precum orElseThrow, orElse sau ifPresent,
+   facand contractul interfetei expresiv si predictibil.
 
-De ce am pastrat bucle clasice in NetworkService:
-- In getDistance() (algoritmul BFS): avem o coada (Queue) din care scoatem si adaugam noduri in timp ce o parcurgem. Coada variaza mereu ca dimensiune, deci un while (!queue.isEmpty()) este mult mai clar, natural si eficient decat daca as fi fortat un Stream.
-- In getLongestPathInCommunity(): parcurg toate perechile de noduri cu doua bucle for clasice pentru ca e simplu de urmarit si nu creeaza obiecte inutile in memorie.
+B. Template Method vs. Function in FileRepository:
+   A fost pastrat pattern-ul Template Method prin clasa generica AbstractFileRepository
+   si clasele concrete UserFileRepository si FriendShipFileRepository.
+   Justificare:
+   Pastreaza responsabilitatile clare (SRP) si separarea scheletului de persistenta
+   (creare directoare, citire, rescriere) de algoritmul specific de serializare/deserializare
+   al fiecarei entitati. In plus, FriendShipFileRepository necesita metode specifice precum
+   normalizarea cheii compuse, lucru care s-ar fi complicat daca se folosea un singur repo generic
+   injectat cu Function.
+
+
+4. BUCLE CLASICE PASTRATE SI JUSTIFICARE
+------------------------------------------------------------------------
+- NetworkService.getDistance (Algoritmul BFS):
+  A fost pastrata bucla while (!queue.isEmpty()).
+  Justificare: Dimensiunea cozii (Queue) variaza dinamic pe masura ce se exploreaza graful.
+  Parcurgerea algoritmilor pe grafuri de tip BFS este mult mai naturala si eficienta
+  cu bucle decat prin recursivitate fortata cu Stream API.
+
+- NetworkService.getLongestPathInCommunity:
+  Au fost pastrate buclele for (i) si for (j = i + 1) pentru a genera combinatiile de perechi.
+  Justificare: Evita alocarea masiva de obiecte temporare (Pair/Tuple) in memorie
+  si pastreaza algoritmul simplu de urmarit.

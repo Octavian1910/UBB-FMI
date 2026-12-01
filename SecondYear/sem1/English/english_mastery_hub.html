@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Mastery Hub — Interactive Course & Daily Arcade</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 3D Flashcard Flip Styles */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    /* Custom scrollbar for sleekness */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Reset Confirmation Modal (No native confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-pop">
+      <div class="flex items-center gap-3 text-rose-600 mb-3">
+        <div class="p-2.5 bg-rose-50 rounded-xl">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 class="font-display font-bold text-lg text-slate-900">Reset All Learning Progress?</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+        This will reset your XP, daily streak, completed lessons, and mastered flashcards back to zero. Are you sure you want to start fresh?
+      </p>
+      <div class="flex justify-end gap-3">
+        <button id="cancel-reset-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button id="confirm-reset-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">Yes, Reset Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="selectChapter(0)">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/30">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-base sm:text-lg tracking-tight leading-none">English Mastery Hub</h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">Interactive Lessons & Daily Practice Arcade</p>
+        </div>
+      </div>
+
+      <!-- Stats & Daily Mixed Challenge Button -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <!-- Daily Streak Badge -->
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 px-3 py-1.5 rounded-xl" title="Daily Practice Streak">
+          <span class="text-base">🔥</span>
+          <span id="streak-count" class="font-display font-bold text-sm text-amber-400">1</span>
+          <span class="text-xs text-slate-400 hidden md:inline">day streak</span>
+        </div>
+
+        <!-- Total XP Badge -->
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 px-3 py-1.5 rounded-xl" title="Total Experience Points">
+          <span class="text-base">⚡</span>
+          <span id="xp-count" class="font-display font-bold text-sm text-indigo-400">0</span>
+          <span class="text-xs text-slate-400 hidden md:inline">XP</span>
+        </div>
+
+        <!-- Daily Mixed Challenge CTA -->
+        <button onclick="launchDailyMixedChallenge()" class="flex items-center gap-2 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-md shadow-indigo-600/30 transition transform active:scale-95">
+          <span>🎯</span>
+          <span>Daily Mixed Challenge</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="flex flex-col lg:flex-row gap-6">
+
+      <!-- Left Sidebar: Chapter Navigation & Overall Progress -->
+      <aside class="w-full lg:w-72 flex-shrink-0 space-y-5">
+        <!-- Overall Mastery Card -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Course Mastery</span>
+            <span id="overall-percent" class="text-sm font-display font-bold text-indigo-600">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="overall-progress-bar" class="bg-gradient-to-r from-indigo-500 to-violet-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="mastery-subtitle" class="text-xs text-slate-500 mt-2.5">Complete lessons and master cards to level up.</p>
+        </div>
+
+        <!-- Chapter Selector List -->
+        <nav aria-label="Course Chapters" class="space-y-2" id="chapter-nav">
+          <!-- Populated dynamically via JS -->
+        </nav>
+
+        <!-- Audio & Reset Utilities -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+              <span>🔊</span> Voice Pronunciation
+            </span>
+            <span class="text-[11px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-md">EN-GB / US</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">Click the speaker icon next to any phrase in lessons or flashcards to hear native pronunciation.</p>
+          <hr class="border-slate-100" />
+          <button onclick="openResetModal()" class="w-full text-left text-xs text-slate-400 hover:text-rose-600 transition flex items-center gap-1.5 py-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Reset saved progress</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="flex-1 min-w-0">
+        <!-- Chapter Banner Header -->
+        <div id="chapter-header-card" class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-6 sm:p-7 shadow-lg mb-6 relative overflow-hidden">
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold text-indigo-200 mb-3">
+                <span id="chapter-badge">CHAPTER 1 OF 4</span>
+                <span>•</span>
+                <span id="chapter-mastery-badge">0% Mastered</span>
+              </div>
+              <h2 id="chapter-title" class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">Presenting in English</h2>
+              <p id="chapter-desc" class="text-slate-300 text-sm sm:text-base mt-1.5 max-w-2xl">Master signposting prepositions, presentation structure terms, executive idioms, and virtual delivery rules.</p>
+            </div>
+
+            <!-- Primary Mode Switcher Tabs -->
+            <div class="flex bg-slate-800/80 p-1.5 rounded-2xl border border-white/10 self-start md:self-center flex-shrink-0">
+              <button id="mode-learn-btn" onclick="switchMode('learn')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+                <span>📖</span>
+                <span>1. Learn & Study</span>
+              </button>
+              <button id="mode-arcade-btn" onclick="switchMode('arcade')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+                <span>🎮</span>
+                <span>2. Practice Arcade</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 1: LEARN & STUDY (LESSON MODE) -->
+        <section id="learn-view" class="space-y-6">
+          <!-- Lesson Topic Pills -->
+          <div id="lesson-tabs" class="flex flex-wrap gap-2"></div>
+
+          <!-- Active Lesson Content Container -->
+          <div id="lesson-content-area" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7">
+            <!-- Rendered via JS -->
+          </div>
+        </section>
+
+        <!-- VIEW 2: PRACTICE ARCADE (INTERACTIVE GAMES) -->
+        <section id="arcade-view" class="hidden space-y-6">
+          <!-- Game Selector Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3" id="game-selector-grid">
+            <button onclick="selectGame('flashcards')" id="game-tab-flashcards" class="game-tab-card text-left p-4 rounded-2xl border-2 transition bg-white">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-2xl">🃏</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">+10 XP</span>
+              </div>
+              <h3 class="font-display font-bold text-sm text-slate-900">Flashcard Flip</h3>
+              <p class="text-xs text-slate-500 mt-0.5">3D flip cards & mastery tracker</p>
+            </button>
+
+            <button onclick="selectGame('match')" id="game-tab-match" class="game-tab-card text-left p-4 rounded-2xl border-2 transition bg-white">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-2xl">⚡</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">+30 XP</span>
+              </div>
+              <h3 class="font-display font-bold text-sm text-slate-900">Speed Match</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Pair 6 terms & meanings fast</p>
+            </button>
+
+            <button onclick="selectGame('gapfill')" id="game-tab-gapfill" class="game-tab-card text-left p-4 rounded-2xl border-2 transition bg-white">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-2xl">✍️</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">+15 XP</span>
+              </div>
+              <h3 class="font-display font-bold text-sm text-slate-900">Gap-Fill Sprint</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Prepositions, connectors & forms</p>
+            </button>
+
+            <button onclick="selectGame('detective')" id="game-tab-detective" class="game-tab-card text-left p-4 rounded-2xl border-2 transition bg-white">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-2xl">🕵️</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-violet-50 text-violet-700">+20 XP</span>
+              </div>
+              <h3 class="font-display font-bold text-sm text-slate-900">Scenario Detective</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Diagnose fallacies & real cases</p>
+            </button>
+          </div>
+
+          <!-- Active Game Stage -->
+          <div id="game-stage" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8 min-h-[420px]">
+            <!-- Rendered dynamically per selected mini-game -->
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE CURRICULUM DATA (ALL 4 CHAPTERS FROM UNIVERSITY WORKSHEETS)
+    // =========================================================================
+    const COURSE_DATA = [
+      {
+        id: 'ch1',
+        number: 1,
+        shortTitle: 'Presenting in English',
+        title: 'Presenting in English',
+        icon: '🎤',
+        description: 'Master signposting prepositions, presentation structure terms, the 10 pillars of delivery, executive idioms, and virtual presentation rules.',
+        lessons: [
+          {
+            id: 'ch1_l1',
+            title: '1. Essential Phrases & Prepositions',
+            badge: 'Core Signposting',
+            intro: 'Native-sounding presentations rely on fixed prepositional collocations ("signposting language") to guide your audience smoothly from opening to takeaway.',
+            proTip: 'Examiners love precision with small prepositions: notice "fill you IN ON", "pushed FOR time", and "tie IN WITH".',
+            items: [
+              { term: 'start by saying a few words', def: 'Open a presentation politely with brief introductory remarks.', example: '"Let me start by saying a few words about my own background."' },
+              { term: 'kick off by discussing', def: 'Begin an event, meeting, or talk energetically.', example: '"Let’s kick off by discussing the influence of this trend."' },
+              { term: 'fill someone in on (statistics / background)', def: 'Give someone extra or missing details so they understand the context.', example: '"I’ll begin by filling you in on the background to the story."' },
+              { term: 'bring someone up to date on / with', def: 'Provide the most recent information on a topic.', example: '"The purpose of this talk is to bring you up to date on the main tendencies."' },
+              { term: 'give a full breakdown of (data / statistics)', def: 'Present detailed information divided into clear categories or numbers.', example: '"My goal is to give you a full breakdown of the statistics in this area."' },
+              { term: 'go on to highlight', def: 'Move to the next stage in order to emphasize key points.', example: '"And then, I’ll go on to highlight what I see as the main points."' },
+              { term: 'expand on this point', def: 'Add more detail, explanation, or examples to an idea.', example: '"Let me expand on this point with a real-life case study."' },
+              { term: 'tie in with (the next slide / information)', def: 'Connect logically or link smoothly to what follows.', example: '"This ties in with our next slide on user retention."' },
+              { term: 'move on to (the next point / results)', def: 'Transition to a new section or topic.', example: '"Since we are pushed for time, let’s move on to the results."' },
+              { term: 'be pushed for time', def: 'Have very little time left; be in a hurry.', example: '"We are slightly pushed for time today, so I’ll summarize the data."' },
+              { term: 'get carried away a bit', def: 'Become so excited or absorbed that you lose focus or talk too long.', example: '"Sorry, I got carried away a little—back to the main point!"' },
+              { term: 'in a nutshell', def: 'Summarized in as few words as possible; concisely.', example: '"In a nutshell, this idea is worth a shot."' },
+              { term: 'run over / through (the main takeaway)', def: 'Quickly review or repeat key points.', example: '"Let me just run through the main takeaway one more time."' },
+              { term: 'this brings me to the end', def: 'Signal that your presentation is concluding.', example: '"Well, this brings me to the end of my presentation. Thank you!"' }
+            ],
+            quickCheck: {
+              question: 'Which preposition completes both blanks? "I’ll begin by filling you ___ ___ the background to the story."',
+              options: ['in / on', 'up / with', 'out / about', 'in / for'],
+              answer: 0,
+              explanation: 'The exact phrasal collocation is "fill someone in on [something]" (provide missing details).'
+            }
+          },
+          {
+            id: 'ch1_l2',
+            title: '2. Presentation Structure Vocabulary',
+            badge: 'Architecture',
+            intro: 'Understand the 6 structural nouns and verbs used to plan, organize, and keep a presentation on track.',
+            proTip: 'Do not confuse OUTLINE (high-level overview without details) with BREAKDOWN (deep division into detailed parts).',
+            items: [
+              { term: 'Scope', def: 'The range or boundaries of the topic covered in the presentation.', example: '"We are going to cover areas where blockchain empowers women: from owning property to international business."' },
+              { term: 'Outline', def: 'A high-level description or plan of the presentation without details.', example: '"I’ve divided my presentation into three main parts: first..., then..., finally..."' },
+              { term: 'Breakdown', def: 'A division of information or data into smaller parts so you can see every detail.', example: '"I’m going to break this data down into three categories: before, after year one, and current numbers."' },
+              { term: 'Deviate', def: 'Start talking about something irrelevant or off-topic.', example: '"Speaking of banks, public transport is dangerous... Sorry, I got a bit off topic."' },
+              { term: 'Recap', def: 'The act of repeating or summarizing the crucial points already mentioned.', example: '"Let me go over the crucial points one more time before we move on."' },
+              { term: 'Takeaway', def: 'The main message, conclusion, or key idea the audience should remember.', example: '"Basically, the main idea of my talk is to emphasize the need to educate women."' }
+            ],
+            quickCheck: {
+              question: 'If a speaker says: "I’ve divided my talk into three parts: first we define AI, then we explore risks, finally we look at solutions", what is this?',
+              options: ['An outline', 'A breakdown', 'A deviation', 'A recap'],
+              answer: 0,
+              explanation: 'An outline gives the structural roadmap of the presentation without going into granular data details.'
+            }
+          },
+          {
+            id: 'ch1_l3',
+            title: '3. 10 Pillars & Executive Idioms',
+            badge: 'Delivery & Style',
+            intro: 'To elevate a good presentation into a memorable pitch, combine the 10 core presenter qualities with natural business idioms.',
+            proTip: 'An "elevator pitch" is a 30–60 second summary of who you are and what value you bring—ubiquitous in business networking.',
+            items: [
+              { term: '10 Pillars of a Good Presenter', def: '1. Well-structured talk • 2. Thorough subject knowledge • 3. Smart & professional appearance • 4. Good sense of humour • 5. Good eye contact • 6. Enthusiastic attitude • 7. Strong voice • 8. Creative use of visuals • 9. Expressive body language • 10. Careful preparation.', example: '"Careful preparation and thorough subject knowledge build immediate audience trust."' },
+              { term: 'Step up your game', def: 'Improve your performance, quality, or effort to a higher level.', example: '"There’s no better way to step up your game than presenting frequently."' },
+              { term: 'Rev up (the audience)', def: 'Energize, excite, or stimulate interest in your listeners.', example: '"Make a joke at the start to seem sociable and rev up the audience."' },
+              { term: 'Dry run', def: 'A full rehearsal or practice session before the real event.', example: '"Doing a dry run in front of a mirror differs from facing a live audience."' },
+              { term: 'Nooks and crannies', def: 'Every small, hidden, or intricate detail of a subject or place.', example: '"Audiences trust you when you know all the nooks and crannies of your topic."' },
+              { term: 'Hit a home run', def: 'Achieve huge, complete success with something.', example: '"Clear storytelling and strong visuals help you hit a home run."' },
+              { term: 'Be stiff and robotic', def: 'Appear unnatural, overly formal, tense, and lacking emotion.', example: '"Even valuable data falls flat if the speaker is stiff and robotic."' },
+              { term: 'Ubiquitous', def: 'Present, appearing, or found everywhere.', example: '"Elevator pitches are ubiquitous in the modern business world."' },
+              { term: 'Affable', def: 'Friendly, pleasant, good-natured, and easy to talk to.', example: '"Don’t be afraid to smile so you come across as affable."' },
+              { term: 'Authenticity', def: 'The quality of being genuine, real, and true to yourself.', example: '"Highlight your authenticity rather than memorizing a fake script."' },
+              { term: 'Detract from', def: 'Distract from, reduce the value of, or take attention away from.', example: '"Don’t ramble, as it might detract your listener from the main points."' }
+            ],
+            quickCheck: {
+              question: 'Which word means "pleasant, friendly, and easy to talk to"?',
+              options: ['Affable', 'Ubiquitous', 'Robotic', 'Compelling'],
+              answer: 0,
+              explanation: 'Affable describes a warm, approachable demeanor that helps speakers connect with listeners.'
+            }
+          },
+          {
+            id: 'ch1_l4',
+            title: '4. Virtual Presentation Do’s & Don’ts',
+            badge: 'Online Delivery',
+            intro: 'Presenting on Zoom or Teams requires adapting physical habits for a webcam lens.',
+            proTip: 'On video calls, looking at faces on your screen makes you look downward. Look directly into the webcam lens to simulate eye contact!',
+            items: [
+              { term: 'DO: Exaggerate gestures & tone of voice', def: 'Camera frames flatten energy; slightly bigger gestures and vocal variety keep remote viewers engaged.', example: '"Use vocal inflection and visible hand gestures so you don’t look static on screen."' },
+              { term: 'DO: Do a dry run', def: 'Test your microphone, lighting, screen-sharing, and timing beforehand.', example: '"Always do a technical dry run 15 minutes before a virtual pitch."' },
+              { term: 'DON’T: Try to look at every participant on screen', def: 'Looking around at grid tiles breaks eye contact. Look straight at the camera lens instead.', example: '"Place a sticky note arrow next to your webcam to remind yourself where to look."' },
+              { term: 'DON’T: Avoid telling stories or anecdotes', def: 'Data alone causes screen fatigue; short human stories anchor attention.', example: '"Open with a 30-second customer story before showing charts."' },
+              { term: 'DON’T: Make it a monologue & leave Q&A only for the end', def: 'Incorporate polls, chat prompts, or mid-talk check-ins every 5–7 minutes.', example: '"Ask the audience to drop a quick reaction in the chat midway through."' }
+            ],
+            quickCheck: {
+              question: 'Which of these is a DON’T for virtual presentations?',
+              options: [
+                'Make it a one-way lecture and leave all questions for the very end',
+                'Do a dry run before going live',
+                'Slightly exaggerate your gestures and vocal tone',
+                'Include brief anecdotes to illustrate points'
+              ],
+              answer: 0,
+              explanation: 'Virtual audiences tune out fast during passive lectures; interactive checkpoints beat saving Q&A solely for the end.'
+            }
+          }
+        ],
+        flashcards: [
+          { front: 'Fill someone in on', back: 'Give someone extra or missing details about something.\nEx: "I’ll begin by filling you in on the background."' },
+          { front: 'Be pushed for time', back: 'Have very little time left; be in a hurry.\nEx: "Since we are pushed for time, let’s move on to the results."' },
+          { front: 'Tie in with', back: 'Connect logically or link smoothly to the next point.\nEx: "This ties in with our next slide."' },
+          { front: 'Get carried away a bit', back: 'Become overly excited and lose track of time or focus.\nEx: "Sorry, I got carried away a little."' },
+          { front: 'In a nutshell', back: 'Concisely; summarized in a few words.\nEx: "In a nutshell, this idea is worth a shot."' },
+          { front: 'Scope', back: 'The range or boundaries of the topic covered in a talk.' },
+          { front: 'Outline', back: 'A high-level description/structure of a talk without details.' },
+          { front: 'Breakdown', back: 'A division of information into parts so you can see every detail.' },
+          { front: 'Deviate', back: 'Start talking about something irrelevant or off-topic.' },
+          { front: 'Takeaway', back: 'The main idea or core message the audience should remember.' },
+          { front: 'Dry run', back: 'A practice rehearsal before the actual presentation.' },
+          { front: 'Nooks and crannies', back: 'Every small, intricate detail of a topic.\nEx: "Know all the nooks and crannies of your subject."' },
+          { front: 'Rev up (the audience)', back: 'Energize and excite your listeners at the start.' },
+          { front: 'Step up your game', back: 'Improve your performance or skill level.' },
+          { front: 'Hit a home run', back: 'Achieve complete, outstanding success.' },
+          { front: 'Ubiquitous', back: 'Present, appearing, or found everywhere.' },
+          { front: 'Affable', back: 'Friendly, pleasant, and easy to talk to.' },
+          { front: 'Detract from', back: 'Distract from or reduce the impact of the main points.' }
+        ],
+        matchPairs: [
+          { left: 'deviate', right: 'start talking about something irrelevant' },
+          { left: 'recap', right: 'act of repeating the main points' },
+          { left: 'takeaway', right: 'the main idea of the presentation' },
+          { left: 'scope', right: 'range of the topic covered' },
+          { left: 'breakdown', right: 'division of data into detailed parts' },
+          { left: 'outline', right: 'description of structure without details' },
+          { left: 'dry run', right: 'full practice rehearsal beforehand' },
+          { left: 'rev up', right: 'energize and excite the audience' },
+          { left: 'affable', right: 'pleasant and easy to talk to' },
+          { left: 'ubiquitous', right: 'present or found everywhere' },
+          { left: 'detract from', right: 'distract attention away from' },
+          { left: 'pushed for time', right: 'having very little time remaining' }
+        ],
+        gapFills: [
+          {
+            sentence: 'My goal today is to give you a full breakdown ___ the statistics in this area.',
+            answer: 'of',
+            options: ['of', 'in', 'on', 'for'],
+            explanation: 'We say "a breakdown OF data/statistics".'
+          },
+          {
+            sentence: '___ a nutshell, this proposal is definitely worth a shot.',
+            answer: 'In',
+            options: ['In', 'On', 'At', 'By'],
+            explanation: '"In a nutshell" is a fixed idiom meaning concisely / in summary.'
+          },
+          {
+            sentence: 'So, I’ll begin by filling you ___ on the background to the story.',
+            answer: 'in',
+            options: ['in', 'up', 'out', 'over'],
+            explanation: '"Fill someone in on [something]" means to bring them up to speed with details.'
+          },
+          {
+            sentence: 'Let me start ___ saying just a few words about my own background.',
+            answer: 'by',
+            options: ['by', 'with', 'on', 'for'],
+            explanation: '"Start by + -ing" introduces your opening action.'
+          },
+          {
+            sentence: 'The purpose of this meeting is to bring you up to date ___ the main tendencies.',
+            answer: 'on',
+            options: ['on', 'at', 'to', 'in'],
+            explanation: '"Bring someone up to date on/with [a topic]" is the standard collocation.'
+          },
+          {
+            sentence: 'Since we are pushed ___ time, let’s move directly to the results.',
+            answer: 'for',
+            options: ['for', 'with', 'by', 'on'],
+            explanation: '"Be pushed for time" means to be short on time.'
+          },
+          {
+            sentence: 'Sorry, I got carried ___ a little—let’s get back to the agenda.',
+            answer: 'away',
+            options: ['away', 'off', 'over', 'out'],
+            explanation: '"Get carried away" means to become overly enthusiastic and lose focus.'
+          },
+          {
+            sentence: 'This chart ties ___ with our next slide on international expansion.',
+            answer: 'in',
+            options: ['in', 'up', 'on', 'out'],
+            explanation: '"Tie in with" means to connect or link smoothly with another point.'
+          }
+        ],
+        scenarios: [
+          {
+            tag: 'Presentation Excerpt',
+            prompt: '"I’ve divided my presentation into three main parts: we’ll start by defining blockchain, then talk about opportunities, and finally look at real-life examples." Which structural element is this?',
+            options: ['Outline', 'Breakdown', 'Recap', 'Deviation'],
+            answer: 0,
+            explanation: 'An outline maps out the main sections of the talk without diving into detailed statistics yet.'
+          },
+          {
+            tag: 'Presentation Excerpt',
+            prompt: '"To explain this clearly, I’ll divide the data into three categories: status before the app, numbers after year one, and current figures." Which structural element is this?',
+            options: ['Breakdown', 'Scope', 'Takeaway', 'Outline'],
+            answer: 0,
+            explanation: 'A breakdown splits information into granular categories so the audience sees all details.'
+          },
+          {
+            tag: 'Presentation Excerpt',
+            prompt: '"Speaking of banks, public transport is quite dangerous for women... Sorry, I got a bit off topic. Back to the main point." What did the speaker just do?',
+            options: ['Deviated', 'Recapped', 'Outlined', 'Set the scope'],
+            answer: 0,
+            explanation: 'To deviate means to drift into an irrelevant side-topic away from the main thread.'
+          },
+          {
+            tag: 'Virtual Presentation Rule',
+            prompt: 'During an important Zoom client pitch, you want the audience to feel you are making eye contact with them. What should you do?',
+            options: [
+              'Look directly into the webcam lens when speaking',
+              'Look steadily at each participant’s video box on screen',
+              'Read strictly from your speaker notes at the bottom of the screen',
+              'Keep your face completely still and avoid hand gestures'
+            ],
+            answer: 0,
+            explanation: 'Looking directly at the camera lens creates the perception of direct eye contact for everyone on the call.'
+          }
+        ]
+      },
+      {
+        id: 'ch2',
+        number: 2,
+        shortTitle: 'Critical Thinking & Ethics',
+        title: 'Critical Thinking & Ethical Dilemmas',
+        icon: '🧠',
+        description: 'Spot the 6 logical fallacies, upgrade argument vocabulary, master advanced connectors, express opinions without "I think", and use ethical idioms.',
+        lessons: [
+          {
+            id: 'ch2_l1',
+            title: '1. Argument Evaluation Vocabulary',
+            badge: 'Academic Precision',
+            intro: 'Upgrade basic adjectives and verbs when critiquing essays, speeches, or debates.',
+            proTip: 'In academic English, an argument is "sound" (logically valid) or "faulty" (flawed)—never say "a healthy argument".',
+            items: [
+              { term: 'Valid → Sound', def: 'Logically strong, well-founded, and based on solid evidence.', example: '"Accepting sound arguments rather than taking them personally is a rare skill."' },
+              { term: 'Flawed → Faulty', def: 'Containing logical errors, weaknesses, or bad reasoning.', example: '"Politicians sometimes use faulty reasoning to mislead voters."' },
+              { term: 'Reject → Dismiss', def: 'Refuse to consider an idea seriously without giving it proper thought.', example: '"Opinionated people tend to dismiss opposing views immediately."' },
+              { term: 'Refute → Counter', def: 'Prove a statement or theory to be wrong using evidence or argument.', example: '"To counter a scientific claim requires deep knowledge of the subject."' },
+              { term: 'Persuasive → Compelling', def: 'Evoking strong interest, attention, or conviction in a powerful way.', example: '"Modern ad campaigns are becoming increasingly compelling."' },
+              { term: 'Assess → Evaluate', def: 'Carefully judge the quality, logic, or value of something.', example: '"Students should learn logic to evaluate whether opinions are reasonable."' },
+              { term: 'Sensitive → Concerning', def: 'Relating to delicate or controversial issues (note: "arguments concerning sensitive issues" = about sensitive issues).', example: '"Debates concerning personal beliefs often become emotional."' }
+            ],
+            quickCheck: {
+              question: 'Which word best replaces "flawed" in: "They used flawed reasoning to mislead the public"?',
+              options: ['faulty', 'sound', 'compelling', 'affable'],
+              answer: 0,
+              explanation: '"Faulty reasoning" is the exact academic collocation for flawed logic.'
+            }
+          },
+          {
+            id: 'ch2_l2',
+            title: '2. The 6 Logical Fallacies',
+            badge: 'Logic & Rhetoric',
+            intro: 'A logical fallacy is a faulty argument that may seem convincing at first glance, but collapses when evaluated critically.',
+            proTip: 'Watch out for False Dilemma ("Either X or total doom") and Strawman (twisting someone’s position into an extreme caricature).',
+            items: [
+              { term: '1. Authoritative Argument', def: 'Claiming something is true solely because a supposed "authority" (often non-expert) said so.', example: '"My wife reads lots of books about healthy living and she says drinking coffee is bad for you."' },
+              { term: '2. Slippery Slope', def: 'Claiming one small action will inevitably trigger a chain reaction ending in extreme disaster.', example: '"If you don’t do your homework, you’ll fail, not graduate, get no job, and end up in poverty."' },
+              { term: '3. Appeal to Tradition', def: 'Arguing something is right or better simply because "we have always done it this way".', example: '"Having all documents in print has always worked fine for us. Why change it?"' },
+              { term: '4. Personal Attack (Ad Hominem)', def: 'Attacking the person’s character or background instead of addressing their argument.', example: '"Since you’ve never been a CEO, your opinions about business don’t matter."' },
+              { term: '5. False Dilemma', def: 'Presenting only two extreme choices when realistic middle-ground options exist.', example: '"We need to stop using cars completely. Otherwise, the planet will be doomed."' },
+              { term: '6. Strawman Argument', def: 'Distorting or exaggerating someone’s actual stance so it becomes easy to attack.', example: '"You voted for Mr. Smith even though he won’t increase school funding? You must hate children!"' }
+            ],
+            quickCheck: {
+              question: '"Since you’ve never run a company, your economic ideas are worthless." Which fallacy is this?',
+              options: ['Personal attack', 'Slippery slope', 'Appeal to tradition', 'False dilemma'],
+              answer: 0,
+              explanation: 'It dismisses the argument by attacking the speaker’s personal background rather than the logic of the idea.'
+            }
+          },
+          {
+            id: 'ch2_l3',
+            title: '3. Advanced Discourse Connectors',
+            badge: 'Grammar & Cohesion',
+            intro: 'High-level argumentation requires exact linking structures for contrast, consequence, warning, and purpose.',
+            proTip: 'Grammar trap: "despite" is followed by a noun/gerund ("despite his absence") or "the fact that", NEVER directly by a clause!',
+            items: [
+              { term: 'even though / regardless of the fact that', def: 'Concession (+ full clause: Subject + Verb).', example: '"She runs a successful company regardless of the fact that she never graduated."' },
+              { term: 'despite (+ noun / -ing)', def: 'Concession followed by a noun phrase or gerund.', example: '"We decided to start the meeting despite his absence."' },
+              { term: 'whereas', def: 'Direct contrast between two facts or groups.', example: '"Some jobs empower people, whereas others limit their potential."' },
+              { term: 'and yet', def: 'Surprising or paradoxical contrast.', example: '"Prices are higher, and yet food quality has gone down."' },
+              { term: 'as / since', def: 'Giving a reason or cause.', example: '"You shouldn’t move there since the local cost of living is extreme."' },
+              { term: 'this in turn', def: 'Showing a step-by-step consequence or chain effect.', example: '"We will lose our freedom bit by bit. This in turn will make us dependent on machines."' },
+              { term: 'otherwise', def: 'Stating a negative consequence if a condition is not met ("or else").', example: '"You have to go to school, otherwise you’ll be grounded."' },
+              { term: 'so as (not) to / in order (not) to', def: 'Expressing formal purpose (+ base infinitive).', example: '"We should speak quietly so as not to disturb her."' }
+            ],
+            quickCheck: {
+              question: 'Which connector fits grammatically? "We started the meeting ___ his absence."',
+              options: ['despite', 'even though', 'whereas', 'and yet'],
+              answer: 0,
+              explanation: '"His absence" is a noun phrase, so "despite" is the only grammatically valid choice here.'
+            }
+          },
+          {
+            id: 'ch2_l4',
+            title: '4. Opinions & Ethical Dilemma Idioms',
+            badge: 'Debate Fluency',
+            intro: 'Ban repetitive "I think" in debates by using sophisticated opinion openers and moral dilemma idioms.',
+            proTip: 'Notice the split: on the left of our mind-map are full prepositional phrases ("To my mind"), and on the right are single verbs ("reckon", "presume").',
+            items: [
+              { term: 'Opinion Phrases (No "I think"!)', def: '• As far as I’m concerned • To my mind • The way I see it • I’m utterly convinced that • In my opinion', example: '"The way I see it, self-driving cars must prioritize minimizing overall harm."' },
+              { term: 'Opinion Verbs (No "I think"!)', def: '• Presume • Believe • Imagine • Reckon • Suppose • Guess', example: '"I reckon companies shouldn’t harvest private user data without explicit consent."' },
+              { term: 'Between a rock and a hard place', def: 'Facing a difficult choice between two equally unpleasant options.', example: '"In the runaway trolley dilemma, you are caught between a rock and a hard place."' },
+              { term: 'Choose the lesser of two evils', def: 'Opt for the less bad or less harmful of two undesirable choices.', example: '"Sometimes ethical programming means choosing the lesser of two evils."' },
+              { term: 'On the fence', def: 'Undecided; unable or unwilling to choose a side yet.', example: '"I’m still on the fence about whether AI regulation slows innovation."' },
+              { term: 'Take the rap (for something)', def: 'Be blamed or punished for something (often someone else’s mistake).', example: '"If an autonomous car crashes, should the software engineer take the rap?"' },
+              { term: 'A no-brainer', def: 'An easy decision that requires almost no thought because the right option is obvious.', example: '"Reporting a crime to save an innocent person from prison is a no-brainer."' },
+              { term: 'A toss-up', def: 'A choice between two equally good or equally bad options (like flipping a coin).', example: '"Both job offers have identical pay and hours, so it’s a complete toss-up."' }
+            ],
+            quickCheck: {
+              question: 'If you are "on the fence" about an ethical issue, what is your position?',
+              options: [
+                'You haven’t reached a decision yet',
+                'You think the choice is completely obvious',
+                'You are being punished for someone else’s error',
+                'You have already chosen the worst option'
+              ],
+              answer: 0,
+              explanation: '"On the fence" means sitting between two sides without committing to either yet.'
+            }
+          }
+        ],
+        flashcards: [
+          { front: 'Sound (argument)', back: 'Valid, logical, and well-founded.\nEx: "She presented a completely sound argument."' },
+          { front: 'Faulty (reasoning)', back: 'Flawed or containing logical errors.' },
+          { front: 'Dismiss', back: 'Reject an argument without giving it proper consideration.' },
+          { front: 'Counter / Refute', back: 'Prove an argument wrong using logic or evidence.' },
+          { front: 'Compelling', back: 'Highly persuasive and convincing.' },
+          { front: 'Slippery slope', back: 'Fallacy claiming one small step inevitably leads to extreme disaster.' },
+          { front: 'Strawman argument', back: 'Distorting someone’s view into an extreme caricature to attack it easily.' },
+          { front: 'False dilemma', back: 'Presenting only two extreme options when middle-ground solutions exist.' },
+          { front: 'Appeal to tradition', back: 'Claiming something is right just because it has always been done that way.' },
+          { front: 'Ad hominem (Personal attack)', back: 'Attacking the speaker’s character/background instead of their argument.' },
+          { front: 'Between a rock and a hard place', back: 'Facing two equally unpleasant choices.' },
+          { front: 'Choose the lesser of two evils', back: 'Pick the less harmful of two bad options.' },
+          { front: 'On the fence', back: 'Undecided between two viewpoints.' },
+          { front: 'Take the rap', back: 'Be blamed or punished for something.' },
+          { front: 'A no-brainer', back: 'An obvious decision requiring little thought.' },
+          { front: 'A toss-up', back: 'A 50/50 choice between two equally good or bad options.' }
+        ],
+        matchPairs: [
+          { left: 'take the rap', right: 'be punished or blamed for something' },
+          { left: 'on the fence', right: 'not having reached a decision yet' },
+          { left: 'between a rock and a hard place', right: 'facing two equally unpleasant options' },
+          { left: 'lesser of two evils', right: 'opt for the less bad of two poor options' },
+          { left: 'a no-brainer', right: 'obvious decision requiring little thought' },
+          { left: 'a toss-up', right: 'choice between two equally balanced options' },
+          { left: 'sound', right: 'logically valid and reliable' },
+          { left: 'faulty', right: 'flawed or containing logical errors' },
+          { left: 'dismiss', right: 'reject without proper thought' },
+          { left: 'compelling', right: 'strongly persuasive and convincing' },
+          { left: 'counter', right: 'refute an argument with evidence' },
+          { left: 'evaluate', right: 'carefully assess quality or logic' }
+        ],
+        gapFills: [
+          {
+            sentence: 'She runs a successful company ___ of the fact that she never graduated.',
+            answer: 'regardless',
+            options: ['regardless', 'despite', 'whereas', 'otherwise'],
+            explanation: '"Regardless of the fact that + clause" expresses strong contrast.'
+          },
+          {
+            sentence: 'Some jobs empower people, ___ others limit their potential.',
+            answer: 'whereas',
+            options: ['whereas', 'in turn', 'since', 'despite'],
+            explanation: '"Whereas" highlights a direct contrast between two parallel clauses.'
+          },
+          {
+            sentence: 'We should speak quietly so ___ not to disturb the speaker.',
+            answer: 'as',
+            options: ['as', 'that', 'for', 'to'],
+            explanation: '"So as not to + verb" is the formal negative purpose structure.'
+          },
+          {
+            sentence: 'If we rely blindly on AI, we lose autonomy. This in ___ makes us dependent on machines.',
+            answer: 'turn',
+            options: ['turn', 'order', 'fact', 'case'],
+            explanation: '"This in turn" introduces a sequential consequence.'
+          },
+          {
+            sentence: 'Stop eating junk food every day, ___ your health will suffer.',
+            answer: 'otherwise',
+            options: ['otherwise', 'and yet', 'even though', 'whereas'],
+            explanation: '"Otherwise" introduces the negative consequence of ignoring advice.'
+          },
+          {
+            sentence: 'We decided to start the board meeting ___ his absence.',
+            answer: 'despite',
+            options: ['despite', 'even though', 'whereas', 'since'],
+            explanation: '"Despite" takes a noun phrase ("his absence").'
+          },
+          {
+            sentence: 'Prices have risen sharply, and ___ product quality has dropped.',
+            answer: 'yet',
+            options: ['yet', 'so', 'thus', 'turn'],
+            explanation: '"And yet" emphasizes a surprising or ironic contrast.'
+          }
+        ],
+        scenarios: [
+          {
+            tag: 'Fallacy Detective',
+            prompt: '"If you skip today’s homework, you’ll fail the course, drop out of university, never find a job, and live in poverty." Diagnose the fallacy:',
+            options: ['Slippery slope', 'Strawman argument', 'Appeal to tradition', 'Authoritative argument'],
+            answer: 0,
+            explanation: 'A slippery slope predicts an exaggerated domino chain of catastrophes from one minor event.'
+          },
+          {
+            tag: 'Fallacy Detective',
+            prompt: '"You voted for Mr. Smith even though he won’t increase education funding? You must hate children!" Diagnose the fallacy:',
+            options: ['Strawman argument', 'False dilemma', 'Personal attack', 'Appeal to tradition'],
+            answer: 0,
+            explanation: 'It distorts the voter’s actual position into an absurd extreme ("hating children") to attack it.'
+          },
+          {
+            tag: 'Fallacy Detective',
+            prompt: '"We must ban all cars immediately. Otherwise, the planet will be completely doomed." Diagnose the fallacy:',
+            options: ['False dilemma', 'Slippery slope', 'Authoritative argument', 'Personal attack'],
+            answer: 0,
+            explanation: 'It forces a black-and-white choice (ban all cars vs. planetary doom), ignoring EVs, public transit, etc.'
+          },
+          {
+            tag: 'Ethical Dilemma Diagnosis',
+            prompt: 'A friend confesses to a crime and makes you promise secrecy, but an innocent person is about to be jailed for it. You are torn between breaking your word or letting an innocent suffer. Which idiom describes your state?',
+            options: [
+              'Caught between a rock and a hard place',
+              'It is a complete no-brainer',
+              'Getting carried away a bit',
+              'Hitting a home run'
+            ],
+            answer: 0,
+            explanation: 'Being forced to choose between two painful moral violations is the classic "between a rock and a hard place".'
+          }
+        ]
+      },
+      {
+        id: 'ch3',
+        number: 3,
+        shortTitle: 'Sci-Fi & Future',
+        title: 'Science Fiction & Future Predictions',
+        icon: '🚀',
+        description: 'Explore speculative idioms, word-formation transformations, core sci-fi concepts, and real technological predictions from literature and futurists.',
+        lessons: [
+          {
+            id: 'ch3_l1',
+            title: '1. Speculation & Future Idioms',
+            badge: 'High-Frequency Idioms',
+            intro: 'Learn how to discuss emerging technologies, risks, and uncertain futures with nuance and precision.',
+            proTip: 'Notice the difference: "the stuff of science fiction" means something seems impossible right now, whereas "it remains to be seen" means the outcome is still uncertain.',
+            items: [
+              { term: 'It remains to be seen', def: 'Used when something is not certain yet and only the future will reveal the outcome.', example: '"It remains to be seen whether humans will establish a permanent Moon base."' },
+              { term: 'Worst-case scenario', def: 'The most unpleasant or catastrophic thing that could possibly happen.', example: '"Worst-case scenario, we get stuck in traffic and miss the opening keynote."' },
+              { term: 'The stuff of science fiction', def: 'Something that sounds purely imaginary or impossible with current technology.', example: '"Humanoid robot soldiers are no longer the stuff of science fiction."' },
+              { term: 'See it coming', def: 'Anticipate or expect something before it happens (often used negatively: "won’t see it coming").', example: '"I’ve already seen the ending—trust me, you won’t see it coming!"' },
+              { term: 'Implications', def: 'The likely effects, consequences, or long-term impact of an action or invention.', example: '"The ethical implications of brain-computer implants could be enormous."' },
+              { term: 'Circumspection', def: 'Thinking carefully about potential risks before acting; cautious prudence.', example: '"Breakthroughs in AI must be approached with circumspection."' }
+            ],
+            quickCheck: {
+              question: 'Which noun means "thinking carefully about something before doing it in order to avoid risk"?',
+              options: ['Circumspection', 'Implications', 'Projections', 'Anticipation'],
+              answer: 0,
+              explanation: '"Circumspection" means cautious, risk-aware deliberation before acting.'
+            }
+          },
+          {
+            id: 'ch3_l2',
+            title: '2. Word Formation Mastery',
+            badge: 'Exam Word-Building',
+            intro: 'University exams frequently test your ability to transform root verbs into exact nouns and adjectives.',
+            proTip: 'Both "unforeseen" and "unforeseeable" exist: "unforeseen consequences" (not predicted in advance) and "unforeseeable future" (impossible to predict).',
+            items: [
+              { term: 'FORESEE → foreseeable / unforeseen / unforeseeable', def: 'foreseeable = able to be predicted; unforeseen = unexpected/unpredicted.', example: '"It won’t happen in the foreseeable future." / "Climate change brings unforeseen consequences."' },
+              { term: 'ALARM → alarmist', def: 'Exaggerating danger and causing needless fear or panic.', example: '"Alarmist predictions of immediate societal collapse proved inaccurate."' },
+              { term: 'PROJECT → projections', def: 'Estimates or forecasts of future trends based on current data.', example: '"They proved that the early projections of population growth were wrong."' },
+              { term: 'ANTICIPATE → in anticipation (of / for)', def: 'Preparation or expectation of a future event.', example: '"We should develop resilient crops in anticipation of climate shifts."' }
+            ],
+            quickCheck: {
+              question: 'Transform the root word: "They proved that the ___ (PROJECT) of population growth were wrong."',
+              options: ['projections', 'projectors', 'projectiles', 'projecting'],
+              answer: 0,
+              explanation: 'Plural noun "projections" means statistical forecasts of future trends.'
+            }
+          },
+          {
+            id: 'ch3_l3',
+            title: '3. Core Sci-Fi Lexicon & Cultural Facts',
+            badge: 'TED-Ed & Literature',
+            intro: 'Key sci-fi concepts and historical facts from the TED-Ed lesson "How science fiction can help predict the future".',
+            proTip: 'Exam trivia check: The RAND Corporation predicted synthetic organs and search engines, NOT the male contraceptive pill!',
+            items: [
+              { term: 'Futurists', def: 'Specialists hired by governments and businesses to analyze trends and forecast future scenarios.', example: '"Governments hire futurists—not fortune tellers—to model long-term risks."' },
+              { term: 'RAND Corporation', def: 'Think tank that successfully predicted synthetic organs and search engines (but NOT the male contraceptive pill).', example: '"RAND analysts combined data trends with imaginative scenario planning."' },
+              { term: 'Arthur C. Clarke’s Third Law', def: '"Any sufficiently advanced technology is indistinguishable from magic."', example: '"To a 19th-century physicist, nuclear energy would seem like pure magic."' },
+              { term: 'Aldous Huxley — Brave New World', def: 'Predicted mood-altering antidepressants ("soma") decades before modern psychiatry.', example: '"Huxley envisioned pharmaceuticals regulating daily human emotions."' },
+              { term: 'Ray Bradbury — Fahrenheit 451', def: 'Predicted wireless "seashell" earbuds long before portable audio existed.', example: '"Bradbury described tiny thimble radios fitting snugly inside people’s ears."' },
+              { term: 'iKnow Project & "Outside of the box"', def: 'Sci-fi serves as a tool for thinking outside of the box; the iKnow Project even modeled the discovery of an alien civilisation.', example: '"Low-probability, high-impact scenarios help policymakers think outside of the box."' },
+              { term: 'Dystopia / Colonization / Teleportation', def: 'Dystopia = oppressive/collapsed future society; Colonization = settling other planets; Teleportation = instant matter transport.', example: '"Sci-fi often explores the moral dilemmas of planetary colonization."' }
+            ],
+            quickCheck: {
+              question: 'Which famous sci-fi author predicted wireless earbuds in "Fahrenheit 451"?',
+              options: ['Ray Bradbury', 'Aldous Huxley', 'Arthur C. Clarke', 'Richard Dawkins'],
+              answer: 0,
+              explanation: 'Ray Bradbury predicted "seashell" earbuds in Fahrenheit 451; Aldous Huxley predicted antidepressants in Brave New World.'
+            }
+          }
+        ],
+        flashcards: [
+          { front: 'It remains to be seen', back: 'Not certain yet; only future events will tell.' },
+          { front: 'Worst-case scenario', back: 'The most unpleasant possible outcome of a situation.' },
+          { front: 'The stuff of science fiction', back: 'Something that seems impossible or purely imaginary right now.' },
+          { front: 'See it coming', back: 'Expect or anticipate an event before it happens.' },
+          { front: 'Implications', back: 'The effects, consequences, or long-term significance of something.' },
+          { front: 'Circumspection', back: 'Careful, cautious thinking before acting in order to avoid risk.' },
+          { front: 'Foreseeable future', back: 'The near future that can reasonably be predicted.' },
+          { front: 'Alarmist', back: 'Exaggerating danger and causing unnecessary panic.' },
+          { front: 'Projections', back: 'Data-based forecasts or estimates of future trends.' },
+          { front: 'In anticipation of', back: 'In preparation for or expectation of something happening.' },
+          { front: 'Dystopia', back: 'An imagined future society marked by oppression or environmental collapse.' },
+          { front: 'Futurists', back: 'Experts hired by businesses and governments to forecast future trends.' }
+        ],
+        matchPairs: [
+          { left: 'it remains to be seen', right: 'something is not certain yet' },
+          { left: 'worst-case scenario', right: 'most unpleasant thing that can happen' },
+          { left: 'stuff of science fiction', right: 'seems impossible with current tech' },
+          { left: 'see it coming', right: 'expect something before it happens' },
+          { left: 'implications', right: 'likely effects or consequences' },
+          { left: 'circumspection', right: 'thinking carefully to avoid risk' },
+          { left: 'dystopia', right: 'society under oppression or collapse' },
+          { left: 'teleportation', right: 'instantly moving from place to place' },
+          { left: 'futurists', right: 'experts hired to forecast trends' },
+          { left: 'alarmist', right: 'exaggerating danger to cause fear' },
+          { left: 'projections', right: 'statistical forecasts of future growth' },
+          { left: 'colonization', right: 'settling and developing other planets' }
+        ],
+        gapFills: [
+          {
+            sentence: 'It may happen someday, but definitely not in the ___ future. (FORESEE)',
+            answer: 'foreseeable',
+            options: ['foreseeable', 'foreseen', 'foresight', 'foreseeing'],
+            explanation: '"In the foreseeable future" is the standard collocation.'
+          },
+          {
+            sentence: '___ predictions of immediate doom turned out to be exaggerated. (ALARM)',
+            answer: 'Alarmist',
+            options: ['Alarmist', 'Alarmed', 'Alarming', 'Alarms'],
+            explanation: '"Alarmist" describes people or predictions that spread exaggerated panic.'
+          },
+          {
+            sentence: 'New data proved that early ___ of population growth were inaccurate. (PROJECT)',
+            answer: 'projections',
+            options: ['projections', 'projectors', 'projects', 'projecting'],
+            explanation: '"Projections" means statistical estimates of future trends.'
+          },
+          {
+            sentence: 'We should develop resilient farming in ___ of a changing climate. (ANTICIPATE)',
+            answer: 'anticipation',
+            options: ['anticipation', 'anticipating', 'anticipated', 'anticipatory'],
+            explanation: '"In anticipation of [something]" means preparing ahead for an expected event.'
+          },
+          {
+            sentence: 'Rapid AI progress will likely have ___ consequences for labor markets. (FORESEE)',
+            answer: 'unforeseen',
+            options: ['unforeseen', 'foreseeing', 'foresight', 'foresees'],
+            explanation: '"Unforeseen consequences" means unexpected effects not predicted beforehand.'
+          },
+          {
+            sentence: 'Autonomous robot soldiers are no longer the ___ of science fiction.',
+            answer: 'stuff',
+            options: ['stuff', 'thing', 'matter', 'piece'],
+            explanation: '"The stuff of science fiction" is the exact idiomatic expression.'
+          }
+        ],
+        scenarios: [
+          {
+            tag: 'TED-Ed Fact Check',
+            prompt: 'Which of the following was NOT predicted by the RAND Corporation in their famous future-forecasting study?',
+            options: ['The male contraceptive pill', 'Synthetic organs', 'Search engines', 'Advanced data forecasting'],
+            answer: 0,
+            explanation: 'According to the TED-Ed video, RAND predicted synthetic organs and search engines, NOT the male contraceptive pill.'
+          },
+          {
+            tag: 'Literary Prediction',
+            prompt: 'Which author predicted mood-regulating antidepressants in his 1932 novel "Brave New World"?',
+            options: ['Aldous Huxley', 'Ray Bradbury', 'Arthur C. Clarke', 'H.G. Wells'],
+            answer: 0,
+            explanation: 'Aldous Huxley envisioned antidepressants ("soma") in Brave New World; Ray Bradbury predicted earbuds in Fahrenheit 451.'
+          },
+          {
+            tag: 'Idiom in Context',
+            prompt: '"Given the risk of severe cyberattacks, hospitals must keep offline backups ready just in case." Which phrase best describes preparing for the worst outcome?',
+            options: ['Preparing for a worst-case scenario', 'Acting out of alarmism', 'Ignoring all implications', 'Getting carried away'],
+            answer: 0,
+            explanation: 'Planning for the most damaging possible event is preparing for a "worst-case scenario".'
+          },
+          {
+            tag: 'Sci-Fi Concept',
+            prompt: 'Stories like "Star Wars" that feature epic battles spanning multiple galaxies are known as:',
+            options: ['Intergalactic space operas', 'Subliminal learning', 'Virtual reality simulations', 'Linguistic accommodation'],
+            answer: 0,
+            explanation: '"Intergalactic" means occurring between or spanning multiple galaxies.'
+          }
+        ]
+      },
+      {
+        id: 'ch4',
+        number: 4,
+        shortTitle: 'Internet & Digital Culture',
+        title: 'The Internet & Digital Culture',
+        icon: '🌐',
+        description: 'Master online community roles, digital behavior dynamics (dogpile, flamewar, echo chamber), and the linguistic history of memes and internet slang.',
+        lessons: [
+          {
+            id: 'ch4_l1',
+            title: '1. Community & Platform Mechanics',
+            badge: 'Digital Infrastructure',
+            intro: 'Essential terminology describing how online spaces, moderation, and content feeds function.',
+            proTip: 'Distinguish FORUM (the overall community site/board) from THREAD (one specific chain of replies on a single topic).',
+            items: [
+              { term: 'Netiquette', def: 'A set of rules or guidelines for polite and respectful behavior in online interactions.', example: '"Follow basic netiquette when introducing yourself in a new hobby group."' },
+              { term: 'Lurker', def: 'Someone who reads or observes an online community without actively posting or commenting.', example: '"After months as a silent lurker, she finally posted her first review."' },
+              { term: 'Thread', def: 'An organized chain of messages/replies on a single topic inside an online board.', example: '"A heated debate broke out in the comment thread below the article."' },
+              { term: 'Forum', def: 'A dedicated online space designed for discussions organized by topics or interests.', example: '"Reddit hosts thousands of specialized forums called subreddits."' },
+              { term: 'Moderator', def: 'A person responsible for enforcing community rules, removing spam, and resolving disputes.', example: '"The moderator locked the thread once personal insults began."' },
+              { term: 'Algorithm', def: 'Coded rules that decide what personalized content appears in a user’s feed.', example: '"Social media algorithms prioritize posts that spark high engagement."' },
+              { term: 'Subculture', def: 'A smaller, distinct group within a larger culture with its own norms, slang, and practices.', example: '"Speedrunning is a fascinating gaming subculture with strict rules."' },
+              { term: 'Hashtag / Platform / Community', def: 'Hashtag = # keyword to index content; Platform = service like YouTube/Reddit; Community = people sharing common interests.', example: '"Niche platforms help global communities connect around shared passions."' }
+            ],
+            quickCheck: {
+              question: 'What do we call someone who regularly reads an online forum without ever posting?',
+              options: ['A lurker', 'A moderator', 'A troll', 'An influencer'],
+              answer: 0,
+              explanation: 'A "lurker" observes silently without contributing posts or comments.'
+            }
+          },
+          {
+            id: 'ch4_l2',
+            title: '2. Online Behaviors & Social Dynamics',
+            badge: 'Cyber-Psychology',
+            intro: 'Diagnose key social phenomena that shape online discourse—from echo chambers to parasocial bonds.',
+            proTip: 'Notice the difference: a FLAMEWAR is a two-sided heated argument; a DOGPILE is a massive one-sided wave of attacks targeting a single person/account.',
+            items: [
+              { term: 'Dogpile', def: 'A massive wave of users suddenly flooding one person or smaller account with negative replies.', example: '"After a major celebrity quote-tweeted him, thousands of fans joined a dogpile."' },
+              { term: 'Flamewar', def: 'A prolonged, heated, and unproductive online argument between rival factions.', example: '"The movie forum erupted into a toxic flamewar over which sequel was best."' },
+              { term: 'Echo chamber', def: 'An environment where only similar views are repeated and opposing opinions are excluded.', example: '"Algorithms can trap users inside ideological echo chambers."' },
+              { term: 'Parasocial (relationship)', def: 'A one-sided emotional attachment where a fan feels they personally know a creator.', example: '"Daily vlogs often foster intense parasocial bonds between creators and viewers."' },
+              { term: 'Troll', def: 'Someone who deliberately posts offensive or inflammatory comments just to provoke anger.', example: '"Don’t feed the troll—they only want an emotional reaction."' },
+              { term: 'Cancel culture', def: 'Collective online pressure demanding social or professional consequences for offensive behavior.', example: '"Old posts resurfaced and sparked calls to cancel the actor’s upcoming role."' },
+              { term: 'Spam / Influencer / Fandom', def: 'Spam = unsolicited bulk messages; Influencer = creator with large reach promoting brands; Fandom = passionate fan community.', example: '"The game’s fandom organized an international fan-art convention."' }
+            ],
+            quickCheck: {
+              question: 'Which term describes an online space where people only hear opinions that reinforce their own beliefs?',
+              options: ['Echo chamber', 'Flamewar', 'Fandom', 'Netiquette'],
+              answer: 0,
+              explanation: 'An "echo chamber" amplifies identical views while shutting out dissenting perspectives.'
+            }
+          },
+          {
+            id: 'ch4_l3',
+            title: '3. Digital Communication & Meme History',
+            badge: 'Sociolinguistics',
+            intro: 'How internet constraints birthed new linguistic tools—and the surprising academic history of "meme", "LOL", and "OMG".',
+            proTip: 'Remember the 3 communication buckets: Visual (Emoji, GIF, Meme), Written (Slang, Acronym, Tone, Code-switching), Interactive (Viral, Engagement).',
+            items: [
+              { term: 'Visual vs. Written vs. Interactive', def: 'Visual: Emoji, GIF, Meme • Written: Slang, Acronym, Tone, Code-switching • Interactive: Viral, Engagement.', example: '"Code-switching means shifting your language style depending on your audience."' },
+              { term: 'Richard Dawkins — "Meme" (1976)', def: 'Evolutionary biologist who coined "meme" in his book "The Selfish Gene" (1976) to describe cultural ideas replicating from brain to brain like genes.', example: '"Dawkins originally meant cultural units of imitation—not just pictures with captions."' },
+              { term: 'Northwestern University (2011)', def: 'Unveiled its academic Meme Studies course in 2011; Sky News noted memes made politics more digestible for young voters.', example: '"Memes now hold cultural reach comparable to historical propaganda posters."' },
+              { term: 'Linguistic Accommodation', def: 'Altering your speech or writing style to mirror the person you are talking to in order to build rapport.', example: '"Using shared slang with peers is a classic form of linguistic accommodation."' },
+              { term: 'LOL (Wayne Pearson) & OMG (1917!)', def: 'Wayne Pearson coined "LOL" in early chatrooms; "OMG" traces to 1990s soap opera forums and even a 1917 letter to Winston Churchill!', example: '"Internet acronyms arose as creative workarounds for text-only character limits."' }
+            ],
+            quickCheck: {
+              question: 'Who coined the term "meme" in the 1976 book "The Selfish Gene"?',
+              options: ['Richard Dawkins', 'Wayne Pearson', 'Winston Churchill', 'Arthur C. Clarke'],
+              answer: 0,
+              explanation: 'Biologist Richard Dawkins coined "meme" in 1976 as the cultural equivalent of a biological gene.'
+            }
+          }
+        ],
+        flashcards: [
+          { front: 'Netiquette', back: 'Rules and guidelines for polite behavior in online interactions.' },
+          { front: 'Lurker', back: 'Someone who reads an online community without actively posting.' },
+          { front: 'Thread', back: 'An organized chain of replies on a specific topic in a forum.' },
+          { front: 'Algorithm', back: 'Coded rules determining what personalized content users see.' },
+          { front: 'Dogpile', back: 'A massive wave of users flooding one person with negative replies.' },
+          { front: 'Flamewar', back: 'A prolonged, heated, unproductive online argument.' },
+          { front: 'Echo chamber', back: 'An environment where only similar opinions are reinforced and opposing views excluded.' },
+          { front: 'Parasocial', back: 'One-sided emotional attachment where a fan feels they personally know a creator.' },
+          { front: 'Troll', back: 'Someone posting inflammatory comments purely to provoke reactions.' },
+          { front: 'Code-switching', back: 'Shifting between languages or communication styles depending on the audience.' },
+          { front: 'Linguistic accommodation', back: 'Altering your speech to imitate who you are talking with for social acceptance.' },
+          { front: 'The Selfish Gene (1976)', back: 'Book by Richard Dawkins that coined the word "meme".' }
+        ],
+        matchPairs: [
+          { left: 'netiquette', right: 'rules for polite online behavior' },
+          { left: 'lurker', right: 'reads online community without posting' },
+          { left: 'thread', right: 'organized discussion on one topic' },
+          { left: 'moderator', right: 'enforces rules and resolves disputes' },
+          { left: 'algorithm', right: 'coded rules personalizing your feed' },
+          { left: 'dogpile', right: 'wave of negative replies overwhelming one user' },
+          { left: 'flamewar', right: 'heated, unproductive online argument' },
+          { left: 'parasocial', right: 'one-sided emotional bond with a creator' },
+          { left: 'echo chamber', right: 'only similar opinions are reinforced' },
+          { left: 'troll', right: 'posts offensive remarks to provoke others' },
+          { left: 'code-switching', right: 'shifting style/language by audience' },
+          { left: 'fandom', right: 'passionate community built around a work' }
+        ],
+        gapFills: [
+          {
+            sentence: 'You join a new hobby group online. What kind of ___ should you follow when introducing yourself?',
+            answer: 'netiquette',
+            options: ['netiquette', 'algorithm', 'spam', 'dogpile'],
+            explanation: '"Netiquette" refers to polite etiquette in online communities.'
+          },
+          {
+            sentence: 'You notice a heated debate happening in a comment ___ before deciding whether to reply.',
+            answer: 'thread',
+            options: ['thread', 'lurker', 'hashtag', 'fandom'],
+            explanation: 'A "thread" is a specific chain of comments under a post or topic.'
+          },
+          {
+            sentence: 'You’ve been a silent ___ in a gaming community for months without posting.',
+            answer: 'lurker',
+            options: ['lurker', 'troll', 'moderator', 'influencer'],
+            explanation: 'A "lurker" reads content passively without posting.'
+          },
+          {
+            sentence: 'Explain how a specific ___ like Reddit or TikTok supports different subcultures.',
+            answer: 'platform',
+            options: ['platform', 'acronym', 'flamewar', 'spam'],
+            explanation: 'Reddit and TikTok are digital "platforms".'
+          },
+          {
+            sentence: 'Altering your speech to mirror the person you are speaking with is called linguistic ___.',
+            answer: 'accommodation',
+            options: ['accommodation', 'cancellation', 'moderation', 'polarization'],
+            explanation: '"Linguistic accommodation" builds rapport by adapting to your listener’s style.'
+          }
+        ],
+        scenarios: [
+          {
+            tag: 'Online Behavior Diagnosis',
+            prompt: 'A YouTuber posts daily vlogs, and thousands of viewers feel emotionally attached as though the creator were their close personal friend. What is this dynamic?',
+            options: ['Parasocial relationship', 'Echo chamber', 'Flamewar', 'Dogpile'],
+            answer: 0,
+            explanation: 'A "parasocial" relationship is a one-sided emotional connection felt by audience members toward a media figure.'
+          },
+          {
+            tag: 'Online Behavior Diagnosis',
+            prompt: 'A massive wave of fans suddenly overwhelms a smaller social media account with angry replies after a major creator quote-posts them. Diagnose this:',
+            options: ['Dogpile', 'Spam', 'Lurking', 'Netiquette'],
+            answer: 0,
+            explanation: 'A "dogpile" occurs when a crowd piles onto one target with an overwhelming flood of negative responses.'
+          },
+          {
+            tag: 'Online Behavior Diagnosis',
+            prompt: 'A group of music fans refuses to hear any criticism and only interacts with people who praise their favorite artist. What have they formed?',
+            options: ['An echo chamber', 'A flamewar', 'A troll farm', 'A dry run'],
+            answer: 0,
+            explanation: 'An "echo chamber" insulates members from opposing perspectives.'
+          },
+          {
+            tag: 'Internet History Fact',
+            prompt: 'Where can the earliest documented use of the abbreviation "OMG" be traced back to?',
+            options: [
+              'A 1917 letter to Winston Churchill (and later 1990s soap opera forums)',
+              'Richard Dawkins’ 1976 book The Selfish Gene',
+              'Northwestern University’s 2011 Meme Studies syllabus',
+              'A 2016 US presidential campaign tweet'
+            ],
+            answer: 0,
+            explanation: 'According to the video lesson, OMG appeared in online soap opera forums and as early as a 1917 letter to Winston Churchill!'
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'english_mastery_hub_v1';
+
+    const DEFAULT_STATE = {
+      xp: 0,
+      streak: 1,
+      lastActiveDate: new Date().toISOString().slice(0, 10),
+      completedLessons: [],     // array of lesson IDs e.g. ['ch1_l1']
+      masteredCards: [],        // array of "ch1:frontText"
+      completedGapFills: [],    // array of "ch1:0"
+      completedScenarios: [],   // array of "ch1:0"
+      matchWins: 0
+    };
+
+    let appState = loadState();
+    let currentChapterIndex = 0; // 0..3 (or -1 for Daily Mixed Challenge)
+    let currentMode = 'learn';   // 'learn' | 'arcade'
+    let currentLessonIndex = 0;
+    let currentGame = 'flashcards'; // 'flashcards' | 'match' | 'gapfill' | 'detective'
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          saveState(DEFAULT_STATE);
+          return { ...DEFAULT_STATE };
+        }
+        const parsed = JSON.parse(raw);
+        // Handle daily streak calculation
+        const today = new Date().toISOString().slice(0, 10);
+        if (parsed.lastActiveDate !== today) {
+          const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+          if (parsed.lastActiveDate === yesterday) {
+            parsed.streak = (parsed.streak || 1) + 1;
+          } else {
+            parsed.streak = 1;
+          }
+          parsed.lastActiveDate = today;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        }
+        return { ...DEFAULT_STATE, ...parsed };
+      } catch (e) {
+        return { ...DEFAULT_STATE };
+      }
+    }
+
+    function saveState(stateObj = appState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+      } catch (e) {
+        console.warn('Could not persist state to localStorage', e);
+      }
+    }
+
+    function awardXP(amount, reason = '') {
+      appState.xp += amount;
+      appState.lastActiveDate = new Date().toISOString().slice(0, 10);
+      saveState();
+      updateHeaderStats();
+      renderSidebar();
+      if (reason) {
+        showToast(`+${amount} XP — ${reason}`, 'xp');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        xp: 'bg-slate-900 text-white border-indigo-500/50',
+        success: 'bg-emerald-900 text-white border-emerald-500/50',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-sm font-medium flex items-center gap-2.5 animate-pop ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${type === 'xp' ? '⚡' : '✅'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 3. TEXT-TO-SPEECH PRONUNCIATION HELPER
+    // =========================================================================
+    function speakText(text, event) {
+      if (event) event.stopPropagation();
+      if (!('speechSynthesis' in window)) {
+        showToast('Audio pronunciation is not supported in this browser.', 'info');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      // Clean parenthetical hints for smooth spoken output
+      const clean = text.replace(/→/g, ' becomes ').replace(/\([^)]*\)/g, '').trim();
+      const utterance = new SpeechSynthesisUtterance(clean);
+      utterance.lang = 'en-GB';
+      utterance.rate = 0.96;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // =========================================================================
+    // 4. PROGRESS & NAVIGATION RENDERING
+    // =========================================================================
+    function getChapterProgress(ch) {
+      const totalItems = ch.lessons.length + ch.flashcards.length;
+      const doneLessons = ch.lessons.filter(l => appState.completedLessons.includes(l.id)).length;
+      const doneCards = ch.flashcards.filter(c => appState.masteredCards.includes(`${ch.id}:${c.front}`)).length;
+      return Math.round(((doneLessons + doneCards) / totalItems) * 100);
+    }
+
+    function getOverallProgress() {
+      const sum = COURSE_DATA.reduce((acc, ch) => acc + getChapterProgress(ch), 0);
+      return Math.round(sum / COURSE_DATA.length);
+    }
+
+    function updateHeaderStats() {
+      document.getElementById('streak-count').textContent = appState.streak;
+      document.getElementById('xp-count').textContent = appState.xp;
+      const overall = getOverallProgress();
+      document.getElementById('overall-percent').textContent = `${overall}%`;
+      document.getElementById('overall-progress-bar').style.width = `${overall}%`;
+      if (overall === 100) {
+        document.getElementById('mastery-subtitle').textContent = 'Course 100% mastered! Keep your streak alive in the Arcade.';
+      }
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('chapter-nav');
+      nav.innerHTML = COURSE_DATA.map((ch, idx) => {
+        const isActive = currentChapterIndex === idx;
+        const pct = getChapterProgress(ch);
+        return `
+          <button onclick="selectChapter(${idx})"
+            class="w-full text-left p-3.5 rounded-2xl border transition flex items-center gap-3 ${
+              isActive
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
+                : 'bg-white text-slate-700 border-slate-200/80 hover:border-indigo-300 hover:bg-indigo-50/30'
+            }">
+            <span class="text-xl flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${
+              isActive ? 'bg-white/15' : 'bg-slate-100'
+            }">${ch.icon}</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold uppercase tracking-wider ${isActive ? 'text-indigo-200' : 'text-slate-400'}">Chapter ${ch.number}</span>
+                <span class="text-[11px] font-bold ${isActive ? 'text-white' : 'text-indigo-600'}">${pct}%</span>
+              </div>
+              <div class="font-display font-bold text-sm truncate">${ch.shortTitle}</div>
+              <div class="w-full h-1.5 rounded-full mt-1.5 overflow-hidden ${isActive ? 'bg-indigo-900/50' : 'bg-slate-100'}">
+                <div class="h-full rounded-full transition-all duration-300 ${isActive ? 'bg-amber-300' : 'bg-indigo-500'}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectChapter(idx) {
+      currentChapterIndex = idx;
+      currentLessonIndex = 0;
+      renderSidebar();
+      renderChapterHeader();
+      if (currentMode === 'learn') {
+        renderLearnView();
+      } else {
+        renderArcadeView();
+      }
+    }
+
+    function launchDailyMixedChallenge() {
+      currentChapterIndex = -1; // Special Daily Mixed Mode
+      currentMode = 'arcade';
+      renderSidebar();
+      renderChapterHeader();
+      renderArcadeView();
+      showToast('Daily Mixed Challenge loaded! All 4 chapters combined.', 'info');
+    }
+
+    function switchMode(mode) {
+      if (currentChapterIndex === -1 && mode === 'learn') {
+        currentChapterIndex = 0;
+      }
+      currentMode = mode;
+      renderChapterHeader();
+      if (mode === 'learn') {
+        document.getElementById('learn-view').classList.remove('hidden');
+        document.getElementById('arcade-view').classList.add('hidden');
+        renderLearnView();
+      } else {
+        document.getElementById('learn-view').classList.add('hidden');
+        document.getElementById('arcade-view').classList.remove('hidden');
+        renderArcadeView();
+      }
+    }
+
+    function renderChapterHeader() {
+      const learnBtn = document.getElementById('mode-learn-btn');
+      const arcadeBtn = document.getElementById('mode-arcade-btn');
+
+      if (currentMode === 'learn') {
+        learnBtn.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-500 text-white shadow-sm transition';
+        arcadeBtn.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:text-white transition';
+        document.getElementById('learn-view').classList.remove('hidden');
+        document.getElementById('arcade-view').classList.add('hidden');
+      } else {
+        arcadeBtn.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-500 text-white shadow-sm transition';
+        learnBtn.className = 'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:text-white transition';
+        document.getElementById('learn-view').classList.add('hidden');
+        document.getElementById('arcade-view').classList.remove('hidden');
+      }
+
+      if (currentChapterIndex === -1) {
+        document.getElementById('chapter-badge').textContent = 'DAILY MIXED CHALLENGE';
+        document.getElementById('chapter-mastery-badge').textContent = 'All 4 Chapters';
+        document.getElementById('chapter-title').textContent = '🎯 Daily Mixed Practice Arcade';
+        document.getElementById('chapter-desc').textContent = 'Test yourself across Presenting, Critical Thinking, Sci-Fi Predictions, and Digital Culture in one unified arena.';
+        return;
+      }
+
+      const ch = COURSE_DATA[currentChapterIndex];
+      const pct = getChapterProgress(ch);
+      document.getElementById('chapter-badge').textContent = `CHAPTER ${ch.number} OF 4`;
+      document.getElementById('chapter-mastery-badge').textContent = `${pct}% Mastered`;
+      document.getElementById('chapter-title').textContent = `${ch.icon} ${ch.title}`;
+      document.getElementById('chapter-desc').textContent = ch.description;
+    }
+
+    // =========================================================================
+    // 5. LEARN & STUDY MODE (INTERACTIVE LESSONS)
+    // =========================================================================
+    function renderLearnView() {
+      const ch = COURSE_DATA[currentChapterIndex];
+      const tabsEl = document.getElementById('lesson-tabs');
+
+      tabsEl.innerHTML = ch.lessons.map((lesson, idx) => {
+        const isCompleted = appState.completedLessons.includes(lesson.id);
+        const isSelected = idx === currentLessonIndex;
+        return `
+          <button onclick="selectLesson(${idx})"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-2 ${
+              isSelected
+                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+            }">
+            <span>${isCompleted ? '✅' : '📘'}</span>
+            <span>${lesson.title}</span>
+          </button>
+        `;
+      }).join('');
+
+      const lesson = ch.lessons[currentLessonIndex];
+      const isCompleted = appState.completedLessons.includes(lesson.id);
+      const area = document.getElementById('lesson-content-area');
+
+      area.innerHTML = `
+        <div class="animate-pop">
+          <!-- Lesson Top Meta -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-100">
+            <div>
+              <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 mb-2">${lesson.badge}</span>
+              <h3 class="font-display font-bold text-xl sm:text-2xl text-slate-900">${lesson.title}</h3>
+              <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">${lesson.intro}</p>
+            </div>
+            <button onclick="toggleLessonComplete('${lesson.id}')"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 flex-shrink-0 ${
+                isCompleted
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm'
+              }">
+              <span>${isCompleted ? '✅ Lesson Completed' : '✓ Mark Lesson Complete (+25 XP)'}</span>
+            </button>
+          </div>
+
+          <!-- Pro Tip Callout -->
+          <div class="my-5 bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4 flex items-start gap-3">
+            <span class="text-xl">💡</span>
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Exam & Fluency Pro Tip</span>
+              <p class="text-sm text-amber-950 mt-0.5 leading-relaxed">${lesson.proTip}</p>
+            </div>
+          </div>
+
+          <!-- Study Cards Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+            ${lesson.items.map(item => `
+              <div class="group p-4 rounded-2xl border border-slate-200/90 hover:border-indigo-300 bg-slate-50/50 hover:bg-white transition shadow-2xs">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="font-display font-bold text-base text-indigo-950">${item.term}</h4>
+                  <button onclick="speakText('${item.term.replace(/'/g, "\\'")}', event)"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition flex-shrink-0"
+                    title="Listen to pronunciation">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                  </button>
+                </div>
+                <p class="text-sm text-slate-700 mt-1.5 leading-relaxed">${item.def}</p>
+                <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                  <p class="text-xs italic text-slate-500">${item.example}</p>
+                  <button onclick="speakText('${item.example.replace(/"/g, '').replace(/'/g, "\\'")}', event)"
+                    class="text-[11px] font-semibold text-indigo-600 hover:underline flex-shrink-0">
+                    Listen
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Inline Mini Pop-Quiz Check -->
+          <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 mt-6">
+            <div class="flex items-center gap-2 text-indigo-300 text-xs font-bold uppercase tracking-wider mb-2">
+              <span>⚡ Quick Concept Check</span>
+            </div>
+            <p class="font-medium text-sm sm:text-base mb-4">${lesson.quickCheck.question}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="lesson-qc-options">
+              ${lesson.quickCheck.options.map((opt, oIdx) => `
+                <button onclick="checkLessonQuickQuiz(${oIdx})"
+                  class="qc-opt text-left px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium transition">
+                  ${opt}
+                </button>
+              `).join('')}
+            </div>
+            <div id="lesson-qc-feedback" class="hidden mt-4 p-3.5 rounded-xl text-sm"></div>
+          </div>
+
+          <!-- Bottom Navigation -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mt-6 pt-5 border-t border-slate-100">
+            <button onclick="prevLesson()" ${currentLessonIndex === 0 ? 'disabled' : ''}
+              class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+              ← Previous Topic
+            </button>
+            ${
+              currentLessonIndex < ch.lessons.length - 1
+                ? `<button onclick="nextLesson()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">Next Topic →</button>`
+                : `<button onclick="switchMode('arcade')" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white hover:from-indigo-700 hover:to-violet-700 shadow-md transition">🎮 Enter Practice Arcade →</button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function selectLesson(idx) {
+      currentLessonIndex = idx;
+      renderLearnView();
+    }
+    function prevLesson() {
+      if (currentLessonIndex > 0) {
+        currentLessonIndex--;
+        renderLearnView();
+      }
+    }
+    function nextLesson() {
+      const ch = COURSE_DATA[currentChapterIndex];
+      if (currentLessonIndex < ch.lessons.length - 1) {
+        currentLessonIndex++;
+        renderLearnView();
+      }
+    }
+
+    function toggleLessonComplete(lessonId) {
+      if (!appState.completedLessons.includes(lessonId)) {
+        appState.completedLessons.push(lessonId);
+        awardXP(25, 'Lesson completed!');
+        renderChapterHeader();
+        renderLearnView();
+      } else {
+        showToast('You have already completed this lesson!', 'info');
+      }
+    }
+
+    function checkLessonQuickQuiz(selectedIdx) {
+      const lesson = COURSE_DATA[currentChapterIndex].lessons[currentLessonIndex];
+      const buttons = document.querySelectorAll('.qc-opt');
+      const fb = document.getElementById('lesson-qc-feedback');
+      const isCorrect = selectedIdx === lesson.quickCheck.answer;
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === lesson.quickCheck.answer) {
+          btn.className = 'qc-opt text-left px-4 py-3 rounded-xl bg-emerald-600/30 border border-emerald-400 text-emerald-100 text-sm font-semibold';
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.className = 'qc-opt text-left px-4 py-3 rounded-xl bg-rose-600/30 border border-rose-400 text-rose-100 text-sm';
+        } else {
+          btn.className = 'qc-opt text-left px-4 py-3 rounded-xl bg-slate-800/50 border border-slate-700/50 text-slate-400 text-sm';
+        }
+      });
+
+      fb.classList.remove('hidden');
+      if (isCorrect) {
+        fb.className = 'mt-4 p-3.5 rounded-xl text-sm bg-emerald-950/90 border border-emerald-500/40 text-emerald-200';
+        fb.innerHTML = `<strong>Spot on!</strong> ${lesson.quickCheck.explanation}`;
+        awardXP(10, 'Quick check solved');
+      } else {
+        fb.className = 'mt-4 p-3.5 rounded-xl text-sm bg-rose-950/90 border border-rose-500/40 text-rose-200';
+        fb.innerHTML = `<strong>Not quite.</strong> ${lesson.quickCheck.explanation}`;
+      }
+    }
+
+    // =========================================================================
+    // 6. PRACTICE ARCADE: DATA POOL HELPERS
+    // =========================================================================
+    function getActivePool() {
+      if (currentChapterIndex === -1) {
+        // Combine all 4 chapters for Daily Mixed Challenge
+        return {
+          id: 'mixed',
+          flashcards: COURSE_DATA.flatMap(ch => ch.flashcards.map(c => ({ ...c, chId: ch.id, chTitle: ch.shortTitle }))),
+          matchPairs: COURSE_DATA.flatMap(ch => ch.matchPairs),
+          gapFills: COURSE_DATA.flatMap(ch => ch.gapFills.map((g, i) => ({ ...g, key: `${ch.id}:${i}`, chTitle: ch.shortTitle }))),
+          scenarios: COURSE_DATA.flatMap(ch => ch.scenarios.map((s, i) => ({ ...s, key: `${ch.id}:${i}`, chTitle: ch.shortTitle })))
+        };
+      }
+      const ch = COURSE_DATA[currentChapterIndex];
+      return {
+        id: ch.id,
+        flashcards: ch.flashcards.map(c => ({ ...c, chId: ch.id, chTitle: ch.shortTitle })),
+        matchPairs: ch.matchPairs,
+        gapFills: ch.gapFills.map((g, i) => ({ ...g, key: `${ch.id}:${i}`, chTitle: ch.shortTitle })),
+        scenarios: ch.scenarios.map((s, i) => ({ ...s, key: `${ch.id}:${i}`, chTitle: ch.shortTitle }))
+      };
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function selectGame(gameKey) {
+      currentGame = gameKey;
+      renderArcadeView();
+    }
+
+    function renderArcadeView() {
+      // Highlight active game tab
+      ['flashcards', 'match', 'gapfill', 'detective'].forEach(g => {
+        const el = document.getElementById(`game-tab-${g}`);
+        if (g === currentGame) {
+          el.className = 'game-tab-card text-left p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/40 shadow-sm transition';
+        } else {
+          el.className = 'game-tab-card text-left p-4 rounded-2xl border-2 border-slate-200/80 hover:border-indigo-300 bg-white transition';
+        }
+      });
+
+      if (currentGame === 'flashcards') initFlashcardGame();
+      else if (currentGame === 'match') initSpeedMatchGame();
+      else if (currentGame === 'gapfill') initGapFillGame();
+      else if (currentGame === 'detective') initDetectiveGame();
+    }
+
+    // =========================================================================
+    // GAME 1: 3D FLASHCARD FLIP & MASTERY
+    // =========================================================================
+    let fcDeck = [];
+    let fcIndex = 0;
+    let fcFlipped = false;
+
+    function initFlashcardGame() {
+      const pool = getActivePool();
+      fcDeck = shuffleArray(pool.flashcards);
+      fcIndex = 0;
+      fcFlipped = false;
+      renderFlashcard();
+    }
+
+    function renderFlashcard() {
+      const stage = document.getElementById('game-stage');
+      if (!fcDeck.length) return;
+      const card = fcDeck[fcIndex];
+      const masterKey = `${card.chId}:${card.front}`;
+      const isMastered = appState.masteredCards.includes(masterKey);
+
+      stage.innerHTML = `
+        <div class="max-w-2xl mx-auto animate-pop">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">${card.chTitle}</span>
+              <h3 class="font-display font-bold text-lg text-slate-900">Card ${fcIndex + 1} of ${fcDeck.length}</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold px-3 py-1 rounded-full ${isMastered ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
+                ${isMastered ? '⭐ Mastered' : '🔄 In Rotation'}
+              </span>
+              <button onclick="initFlashcardGame()" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition">Shuffle</button>
+            </div>
+          </div>
+
+          <!-- 3D Flip Card -->
+          <div onclick="flipFlashcard()" class="perspective-1000 cursor-pointer select-none">
+            <div id="fc-inner" class="relative w-full min-h-[260px] transition-transform duration-500 transform-style-3d ${fcFlipped ? 'rotate-y-180' : ''}">
+              <!-- Front Face -->
+              <div class="backface-hidden absolute inset-0 bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl p-8 flex flex-col items-center justify-center text-center shadow-xl border border-indigo-500/20">
+                <button onclick="speakText('${card.front.replace(/'/g, "\\'")}', event)"
+                  class="absolute top-4 right-4 p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Listen">
+                  🔊
+                </button>
+                <span class="text-xs uppercase tracking-widest text-indigo-300 font-semibold mb-3">Term / Expression</span>
+                <h4 class="font-display font-extrabold text-2xl sm:text-3xl leading-snug">${card.front}</h4>
+                <span class="text-xs text-slate-400 mt-6">Click card to reveal meaning & example ↻</span>
+              </div>
+
+              <!-- Back Face -->
+              <div class="backface-hidden rotate-y-180 absolute inset-0 bg-white text-slate-800 rounded-3xl p-8 flex flex-col items-center justify-center text-center shadow-xl border-2 border-indigo-500">
+                <span class="text-xs uppercase tracking-widest text-indigo-600 font-bold mb-2">Meaning & Usage</span>
+                <p class="text-base sm:text-lg font-medium text-slate-800 whitespace-pre-line leading-relaxed">${card.back}</p>
+                <span class="text-xs text-slate-400 mt-5">Click to flip back ↺</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Controls -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+            <button onclick="prevFlashcard()" class="py-3 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+              ← Prev
+            </button>
+            <button onclick="markFlashcard(false)" class="py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-semibold transition">
+              🔄 Need Practice
+            </button>
+            <button onclick="markFlashcard(true)" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+              ⭐ Mastered (+10 XP)
+            </button>
+            <button onclick="nextFlashcard()" class="py-3 px-4 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+              Next →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function flipFlashcard() {
+      fcFlipped = !fcFlipped;
+      const inner = document.getElementById('fc-inner');
+      if (inner) {
+        inner.classList.toggle('rotate-y-180', fcFlipped);
+      }
+    }
+
+    function prevFlashcard() {
+      fcFlipped = false;
+      fcIndex = (fcIndex - 1 + fcDeck.length) % fcDeck.length;
+      renderFlashcard();
+    }
+
+    function nextFlashcard() {
+      fcFlipped = false;
+      fcIndex = (fcIndex + 1) % fcDeck.length;
+      renderFlashcard();
+    }
+
+    function markFlashcard(mastered) {
+      const card = fcDeck[fcIndex];
+      const masterKey = `${card.chId}:${card.front}`;
+      if (mastered) {
+        if (!appState.masteredCards.includes(masterKey)) {
+          appState.masteredCards.push(masterKey);
+          awardXP(10, `Mastered "${card.front}"`);
+        } else {
+          showToast('Already mastered! Moving to next card.', 'info');
+        }
+        renderChapterHeader();
+      } else {
+        appState.masteredCards = appState.masteredCards.filter(k => k !== masterKey);
+        saveState();
+        renderSidebar();
+        renderChapterHeader();
+        showToast('Kept in rotation for extra practice.', 'info');
+      }
+      nextFlashcard();
+    }
+
+    // =========================================================================
+    // GAME 2: SPEED MATCH (6 PAIRS PER ROUND)
+    // =========================================================================
+    let matchRoundPairs = [];
+    let matchLeftItems = [];
+    let matchRightItems = [];
+    let selectedLeftIdx = null;
+    let selectedRightIdx = null;
+    let matchedPairIds = [];
+    let matchMistakes = 0;
+
+    function initSpeedMatchGame() {
+      const pool = getActivePool();
+      const sampled = shuffleArray(pool.matchPairs).slice(0, 6);
+      matchRoundPairs = sampled.map((p, idx) => ({ id: idx, left: p.left, right: p.right }));
+      matchLeftItems = shuffleArray(matchRoundPairs.map(p => ({ id: p.id, text: p.left })));
+      matchRightItems = shuffleArray(matchRoundPairs.map(p => ({ id: p.id, text: p.right })));
+      selectedLeftIdx = null;
+      selectedRightIdx = null;
+      matchedPairIds = [];
+      matchMistakes = 0;
+      renderSpeedMatch();
+    }
+
+    function renderSpeedMatch() {
+      const stage = document.getElementById('game-stage');
+      const isComplete = matchedPairIds.length === matchRoundPairs.length;
+
+      if (isComplete) {
+        stage.innerHTML = `
+          <div class="text-center py-10 max-w-md mx-auto animate-pop">
+            <div class="text-5xl mb-4">🏆</div>
+            <h3 class="font-display font-extrabold text-2xl text-slate-900">Board Cleared!</h3>
+            <p class="text-slate-600 text-sm mt-2">
+              You matched all 6 pairs with <strong class="text-slate-900">${matchMistakes}</strong> ${matchMistakes === 1 ? 'mistake' : 'mistakes'}.
+            </p>
+            <button onclick="initSpeedMatchGame()" class="mt-6 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition">
+              ⚡ Play New Round (+30 XP)
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      stage.innerHTML = `
+        <div class="animate-pop">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+              <h3 class="font-display font-bold text-lg text-slate-900">Speed Match — Pair the Terms & Meanings</h3>
+              <p class="text-xs text-slate-500">Tap a term on the left, then tap its matching definition on the right.</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">
+                Matched: ${matchedPairIds.length} / ${matchRoundPairs.length}
+              </span>
+              <button onclick="initSpeedMatchGame()" class="text-xs font-semibold text-indigo-600 hover:underline">New Board</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Left Column (Terms) -->
+            <div class="space-y-2.5">
+              ${matchLeftItems.map((item, idx) => {
+                const isMatched = matchedPairIds.includes(item.id);
+                const isSelected = selectedLeftIdx === idx;
+                return `
+                  <button onclick="selectMatchSide('left', ${idx})" ${isMatched ? 'disabled' : ''}
+                    class="w-full text-left p-3.5 rounded-xl border-2 text-sm font-display font-bold transition ${
+                      isMatched
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700 opacity-50'
+                        : isSelected
+                          ? 'bg-indigo-600 border-indigo-600 text-white shadow-md'
+                          : 'bg-white border-slate-200 hover:border-indigo-400 text-slate-800'
+                    }">
+                    ${isMatched ? '✅ ' : ''}${item.text}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Right Column (Definitions) -->
+            <div class="space-y-2.5">
+              ${matchRightItems.map((item, idx) => {
+                const isMatched = matchedPairIds.includes(item.id);
+                const isSelected = selectedRightIdx === idx;
+                return `
+                  <button onclick="selectMatchSide('right', ${idx})" ${isMatched ? 'disabled' : ''}
+                    class="w-full text-left p-3.5 rounded-xl border-2 text-sm font-medium transition ${
+                      isMatched
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700 opacity-50'
+                        : isSelected
+                          ? 'bg-indigo-600 border-indigo-600 text-white shadow-md'
+                          : 'bg-slate-50/70 border-slate-200 hover:border-indigo-400 text-slate-700'
+                    }">
+                    ${isMatched ? '✅ ' : ''}${item.text}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectMatchSide(side, idx) {
+      if (side === 'left') {
+        selectedLeftIdx = selectedLeftIdx === idx ? null : idx;
+      } else {
+        selectedRightIdx = selectedRightIdx === idx ? null : idx;
+      }
+
+      if (selectedLeftIdx !== null && selectedRightIdx !== null) {
+        const leftObj = matchLeftItems[selectedLeftIdx];
+        const rightObj = matchRightItems[selectedRightIdx];
+        if (leftObj.id === rightObj.id) {
+          matchedPairIds.push(leftObj.id);
+          selectedLeftIdx = null;
+          selectedRightIdx = null;
+          if (matchedPairIds.length === matchRoundPairs.length) {
+            appState.matchWins += 1;
+            awardXP(30, 'Speed Match round cleared!');
+          }
+        } else {
+          matchMistakes += 1;
+          showToast('Not a match — try another pair!', 'info');
+          selectedLeftIdx = null;
+          selectedRightIdx = null;
+        }
+      }
+      renderSpeedMatch();
+    }
+
+    // =========================================================================
+    // GAME 3: GAP-FILL & PREPOSITION SPRINT (CHOICE OR TYPE-IN MODE)
+    // =========================================================================
+    let gfQuestions = [];
+    let gfIndex = 0;
+    let gfAnswered = false;
+    let gfTypeMode = false;
+
+    function initGapFillGame() {
+      const pool = getActivePool();
+      gfQuestions = shuffleArray(pool.gapFills);
+      gfIndex = 0;
+      gfAnswered = false;
+      renderGapFill();
+    }
+
+    function toggleGapFillMode() {
+      gfTypeMode = !gfTypeMode;
+      gfAnswered = false;
+      renderGapFill();
+    }
+
+    function renderGapFill() {
+      const stage = document.getElementById('game-stage');
+      if (!gfQuestions.length) return;
+      const q = gfQuestions[gfIndex];
+      const shuffledOpts = shuffleArray(q.options);
+
+      stage.innerHTML = `
+        <div class="max-w-2xl mx-auto animate-pop">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">${q.chTitle} • Item ${gfIndex + 1} of ${gfQuestions.length}</span>
+              <h3 class="font-display font-bold text-lg text-slate-900">Gap-Fill & Preposition Sprint</h3>
+            </div>
+            <button onclick="toggleGapFillMode()"
+              class="text-xs font-semibold px-3 py-1.5 rounded-xl border transition ${
+                gfTypeMode
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+              }">
+              ${gfTypeMode ? '⌨️ Hardcore Type-In ON' : '🔘 Switch to Type-In Mode'}
+            </button>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-6 mb-6">
+            <p class="font-display font-semibold text-lg sm:text-xl text-slate-900 leading-relaxed">
+              ${q.sentence.replace('___', '<span class="inline-block px-3 py-0.5 mx-1 rounded-lg bg-indigo-100 text-indigo-700 font-bold border-b-2 border-indigo-400">______</span>')}
+            </p>
+          </div>
+
+          ${
+            gfTypeMode
+              ? `
+                <form onsubmit="submitTypedGapFill(event)" class="flex flex-col sm:flex-row gap-3">
+                  <input type="text" id="gf-typed-input" autocomplete="off" placeholder="Type the exact missing word..."
+                    class="flex-1 px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-indigo-600 focus:outline-none text-base font-medium" />
+                  <button type="submit" id="gf-submit-btn" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+                    Check Answer
+                  </button>
+                </form>
+              `
+              : `
+                <div class="grid grid-cols-2 gap-3" id="gf-options-grid">
+                  ${shuffledOpts.map(opt => `
+                    <button onclick="checkGapFillChoice('${opt.replace(/'/g, "\\'")}')"
+                      class="gf-choice-btn p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-500 bg-white text-base font-display font-bold text-slate-800 transition">
+                      ${opt}
+                    </button>
+                  `).join('')}
+                </div>
+              `
+          }
+
+          <div id="gf-feedback" class="hidden mt-5 p-4 rounded-2xl text-sm"></div>
+
+          <div class="flex justify-end mt-6">
+            <button onclick="nextGapFill()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+              Next Sentence →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function checkGapFillChoice(chosen) {
+      if (gfAnswered) return;
+      gfAnswered = true;
+      const q = gfQuestions[gfIndex];
+      const isCorrect = chosen.toLowerCase() === q.answer.toLowerCase();
+      const btns = document.querySelectorAll('.gf-choice-btn');
+
+      btns.forEach(btn => {
+        btn.disabled = true;
+        const val = btn.textContent.trim();
+        if (val.toLowerCase() === q.answer.toLowerCase()) {
+          btn.className = 'gf-choice-btn p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 text-base font-display font-bold';
+        } else if (val === chosen && !isCorrect) {
+          btn.className = 'gf-choice-btn p-4 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-800 text-base font-display font-bold';
+        } else {
+          btn.className = 'gf-choice-btn p-4 rounded-xl border-2 border-slate-100 bg-slate-50 text-slate-400 text-base font-display font-bold';
+        }
+      });
+
+      showGapFillResult(isCorrect, q);
+    }
+
+    function submitTypedGapFill(e) {
+      e.preventDefault();
+      if (gfAnswered) return;
+      const input = document.getElementById('gf-typed-input');
+      const val = input.value.trim();
+      if (!val) return;
+      gfAnswered = true;
+      input.disabled = true;
+      document.getElementById('gf-submit-btn').disabled = true;
+      const q = gfQuestions[gfIndex];
+      const isCorrect = val.toLowerCase() === q.answer.toLowerCase();
+      showGapFillResult(isCorrect, q);
+    }
+
+    function showGapFillResult(isCorrect, q) {
+      const fb = document.getElementById('gf-feedback');
+      fb.classList.remove('hidden');
+      if (isCorrect) {
+        fb.className = 'mt-5 p-4 rounded-2xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `<strong>✅ Correct ("${q.answer}")!</strong> ${q.explanation}`;
+        awardXP(15, 'Gap-fill solved!');
+      } else {
+        fb.className = 'mt-5 p-4 rounded-2xl text-sm bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `<strong>❌ Answer: "${q.answer}".</strong> ${q.explanation}`;
+      }
+    }
+
+    function nextGapFill() {
+      gfAnswered = false;
+      gfIndex = (gfIndex + 1) % gfQuestions.length;
+      renderGapFill();
+    }
+
+    // =========================================================================
+    // GAME 4: SCENARIO & FALLACY DETECTIVE
+    // =========================================================================
+    let detQuestions = [];
+    let detIndex = 0;
+    let detAnswered = false;
+
+    function initDetectiveGame() {
+      const pool = getActivePool();
+      detQuestions = shuffleArray(pool.scenarios);
+      detIndex = 0;
+      detAnswered = false;
+      renderDetective();
+    }
+
+    function renderDetective() {
+      const stage = document.getElementById('game-stage');
+      if (!detQuestions.length) return;
+      const item = detQuestions[detIndex];
+      // Preserve option text mapping when shuffling
+      const indexedOptions = shuffleArray(item.options.map((text, idx) => ({ text, isCorrect: idx === item.answer })));
+
+      stage.innerHTML = `
+        <div class="max-w-2xl mx-auto animate-pop">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-violet-100 text-violet-800">
+              🕵️ ${item.tag} • ${item.chTitle}
+            </span>
+            <span class="text-xs font-semibold text-slate-400">Case ${detIndex + 1} of ${detQuestions.length}</span>
+          </div>
+
+          <div class="bg-slate-900 text-white rounded-2xl p-6 mb-5 shadow-md">
+            <p class="text-base sm:text-lg font-medium leading-relaxed">${item.prompt}</p>
+          </div>
+
+          <div class="space-y-2.5" id="det-options-list">
+            ${indexedOptions.map((opt, idx) => `
+              <button onclick="checkDetectiveChoice(this, ${opt.isCorrect})"
+                data-correct="${opt.isCorrect}"
+                class="det-opt-btn w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-violet-500 bg-white text-sm sm:text-base font-semibold text-slate-800 transition">
+                ${opt.text}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="det-feedback" class="hidden mt-5 p-4 rounded-2xl text-sm"></div>
+
+          <div class="flex justify-end mt-6">
+            <button onclick="nextDetectiveCase()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+              Next Case File →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function checkDetectiveChoice(clickedBtn, isCorrect) {
+      if (detAnswered) return;
+      detAnswered = true;
+      const item = detQuestions[detIndex];
+      const allBtns = document.querySelectorAll('.det-opt-btn');
+
+      allBtns.forEach(btn => {
+        btn.disabled = true;
+        const btnCorrect = btn.getAttribute('data-correct') === 'true';
+        if (btnCorrect) {
+          btn.className = 'det-opt-btn w-full text-left p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-sm sm:text-base font-bold';
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.className = 'det-opt-btn w-full text-left p-4 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-900 text-sm sm:text-base font-semibold';
+        } else {
+          btn.className = 'det-opt-btn w-full text-left p-4 rounded-xl border-2 border-slate-100 bg-slate-50 text-slate-400 text-sm sm:text-base';
+        }
+      });
+
+      const fb = document.getElementById('det-feedback');
+      fb.classList.remove('hidden');
+      if (isCorrect) {
+        fb.className = 'mt-5 p-4 rounded-2xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `<strong>🎯 Case Solved!</strong> ${item.explanation}`;
+        awardXP(20, 'Case diagnosed accurately!');
+      } else {
+        fb.className = 'mt-5 p-4 rounded-2xl text-sm bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `<strong>🔍 Diagnostic Note:</strong> ${item.explanation}`;
+      }
+    }
+
+    function nextDetectiveCase() {
+      detAnswered = false;
+      detIndex = (detIndex + 1) % detQuestions.length;
+      renderDetective();
+    }
+
+    // =========================================================================
+    // 7. MODAL & INITIALIZATION
+    // =========================================================================
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('cancel-reset-btn').addEventListener('click', closeResetModal);
+    document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+      appState = {
+        ...DEFAULT_STATE,
+        lastActiveDate: new Date().toISOString().slice(0, 10)
+      };
+      saveState();
+      closeResetModal();
+      updateHeaderStats();
+      selectChapter(0);
+      showToast('All progress has been reset.', 'info');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHeaderStats();
+      selectChapter(0);
+    });
+  </script>
+</body>
+</html>

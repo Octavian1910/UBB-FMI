@@ -1,0 +1,3195 @@
+========================================
+PROLOG - TOATE CURSURILE (1-6)
+========================================
+
+Codul si interogarile din acest fisier au fost rulate in SWI-Prolog 9.
+Un "; false" de la final poate sa difere pe alta versiune. Raspunsul ramane acelasi.
+
+Mai multe variante au acelasi nume de predicat (de exemplu invers, pare, combSuma).
+Cand le incerci, pune in fisier O SINGURA varianta.
+Daca un exemplu foloseste un predicat de mai sus (apare, adaug, candidat ...),
+trebuie sa ai si predicatul acela in fisier.
+
+CUM CITESTI FISIERUL
+?- ...        interogarea pe care o scrii in consola
+=> ...        ce raspunde Prolog
+%             comentariu in Prolog
+(i, o)        model de flux: i = cunosc valoarea, o = o cere Prolog
+
+CUPRINS
+PARTEA 0 - Sintaxa si greselile de evitat (citeste-o prima)
+CURS 1   - Limbaje de programare. Recursivitate
+CURS 2   - Introducere in Prolog. Operatori. Modele de flux
+CURS 3   - Determinist/nedeterminist. findall. Liste. Colectoare. Liste eterogene
+CURS 4   - Cut si fail. Concatenare. Submultimi
+CURS 5   - Combinari, permutari. Backtracking
+CURS 6   - Apeluri repetate. Obiecte compuse. Arbori. Recursivitate de coada
+FINAL    - Schelete de memorat, greseli din cursuri, verificare inainte de predare
+
+
+################################################################################
+PARTEA 0 - SINTAXA SI GRESELILE DE EVITAT
+################################################################################
+
+========================================
+0.1 Reguli de scriere
+========================================
+
+1) Fiecare clauza se termina cu punct.
+   lungime([], 0).
+
+2) Ce inseamna semnele dintr-o regula:
+   :-    daca
+   ,     si
+   ;     sau
+   .     sfarsitul clauzei
+
+   cap :- conditie1, conditie2, conditie3.
+
+3) Numele:
+   ana, x1, suma_lista     incep cu litera mica   => atomi, nume de predicate
+   X, Rez, L1, _Temp       incep cu litera mare   => variabile
+   _                       variabila anonima      => nu ma intereseaza valoarea
+
+   CAPCANA: H si h sunt lucruri diferite. H e variabila, h e atom.
+
+4) Comentarii:
+   % comentariu pe o linie
+   /* comentariu pe mai multe linii */
+
+   // NU este comentariu si # NU este comentariu.
+
+5) Fara spatiu intre numele predicatului si paranteza:
+   BINE:   suma(L, S)
+   GRESIT: suma (L, S)       => eroare de sintaxa
+
+   In cursuri apar uneori scrieri ca "suma (" sau "write (I)". Tu nu le copia asa.
+
+6) Clauzele aceluiasi predicat stau una dupa alta in fisier.
+
+7) Variabilele sunt locale fiecarei clauze.
+   X dintr-o clauza nu are legatura cu X din alta clauza.
+   O valoare ajunge in alt predicat doar prin argumente.
+
+8) O variabila nu isi schimba valoarea cum se intampla in Java.
+   GRESIT: X is X + 1.       => esueaza sau da eroare
+   BINE:   X1 is X + 1.
+
+9) Listele se scriu cu paranteze drepte:
+   [1,2,3]     [H|T]     [A,B|T]     []
+   GRESIT: H|T      => SWI-Prolog poate sa nu dea eroare, dar nu se potriveste cu nicio lista,
+                       asa ca apelul esueaza pe tacute
+
+========================================
+0.2 Un predicat NU returneaza nimic
+========================================
+
+Rezultatul iese printr-un argument, nu prin "=".
+
+GRESIT:   M = minim(L, M)         aici minim(...) e doar o structura, nu un apel
+GRESIT:   S is suma(L) + 1
+BINE:     minim(L, M), ...
+BINE:     suma(L, S1), S is S1 + 1.
+
+========================================
+0.3 Ce operator folosesc?
+========================================
+
+Vreau sa...                          Scriu
+calculez un numar                    P1 is P + 1
+construiesc sau leg o lista          R = [H|R1]
+compar doua numere: egale            X =:= Y
+compar doua numere: diferite         X =\= Y
+mai mic / mai mic sau egal           X < Y      X =< Y
+mai mare / mai mare sau egal         X > Y      X >= Y
+verific daca se pot potrivi          X = Y
+verific daca NU se pot potrivi       X \= Y
+verific daca sunt deja identice      X == Y
+verific daca NU sunt identice        X \== Y
+restul / catul impartirii            X mod Y    X div Y
+negatie                              \+ conditie
+
+REGULA PENTRU is: daca in dreapta e o lista, NU folosesti is, folosesti =.
+
+CUM MEMOREZI =< SI >=:
+Daca operatorul arata ca o sageata (<=  =>), e GRESIT.
+BINE: =<   >=
+Toti operatorii "mai mic/mare sau egal" au semnul = lipit de varful lui < sau >.
+
+========================================
+0.4 Greselile pe care le-am facut deja
+========================================
+
+GRESIT                                BINE                       DE CE
+sterge(E,H|T,R)                       sterge(E,[H|T],R)          lista are [ ]
+R is T                                R = T                      T e lista, nu calcul
+R is R1                               R = [H|R1]                 lista, si H se pierdea
+R = [R|R1]                            R = [H|R1]                 R s-ar contine pe sine
+A <= B                                A =< B                     <= nu exista
+H1 = minim([H|T],H1)                  minim([H|T],H1)            predicatul nu returneaza
+elim(T,N,P + 1,R)                     P1 is P + 1, elim(T,N,P1,R) P+1 nu se calculeaza singur
+Rez = H (H nu e in clauza)            Rez = A                    variabile locale
+X % 2                                 X mod 2                    % incepe un comentariu
+// comentariu                         % comentariu               // nu e comentariu
+e procedura...  (fara %)              % procedura...             clauzele de sub ea cad
+minim([], 0).                         minim([A], A).             0 ar intra in comparatii
+
+========================================
+0.5 Cum lucrezi in SWI-Prolog
+========================================
+
+?- [fisier].           incarca fisier.pl
+?- consult(fisier).    la fel
+;                      (apesi dupa un raspuns) urmatoarea solutie
+.  sau Enter           (apesi dupa un raspuns) ma opresc
+?- trace.              porneste urmarirea pas cu pas
+?- notrace.            opreste afisarea pas cu pas
+?- nodebug.            iese si din modul de depanare
+?- listing(suma).      arata clauzele incarcate pentru suma
+?- halt.               iese din Prolog
+
+Daca o lista lunga apare scurtata ([1,2,3|...]), apesi w ca s-o vezi intreaga.
+
+"true ; false." sau "X = 3 ; false." NU e o eroare.
+Inseamna ca Prolog a gasit raspunsul, tu ai cerut altul, iar altul nu exista.
+Predicatul poate ramane determinist: are tot o singura solutie.
+
+Cele mai frecvente mesaje:
+Arguments are not sufficiently instantiated
+  => ai folosit o variabila libera intr-un calcul sau intr-o comparatie numerica
+Arithmetic: evaluable ... does not exist  sau  Type error
+  => ai pus un atom sau o lista intr-un calcul
+Unknown procedure
+  => predicat scris gresit sau neincarcat
+Singleton variables: [X]
+  => X apare o singura data in clauza. Pune _ sau verifica daca ai gresit numele
+Syntax error
+  => verifica linia indicata si linia de deasupra ei (de obicei lipseste un punct)
+
+========================================
+0.6 Cum scrii specificarea unui predicat
+========================================
+
+Formatul din curs, scris deasupra predicatului:
+
+% definire tipuri, daca e cazul:  el = integer   list = el*
+% nume(param1:tip1, param2:tip2)
+% (i, o) - determinist
+% param1 - ce reprezinta
+% param2 - ce reprezinta
+
+Exemplu:
+% suma(L:list of numbers, S:integer)
+% (i, o) - determinist
+% L - lista data
+% S - suma elementelor din L
+
+Intreaba profesorul daca se puncteaza si modelul matematic. Modelul scris arata asa:
+
+suma(l1 l2 ... ln) = 0                     daca l e vida
+                   = l1 + suma(l2 ... ln)  altfel
+
+========================================
+0.7 Cum gandesti orice predicat recursiv
+========================================
+
+1) Ce primesc si ce intorc? Scrie modelul de flux.
+2) Care e cel mai mic caz care are raspuns? Acesta e cazul de baza.
+      suma, lungime          => []
+      minim, maxim           => [A], pentru ca lista vida nu are minim
+3) Ce fac cu H si ce cer de la T?
+4) Exista mai multe situatii pentru H? Fiecare e o clauza, cu conditia in fata.
+5) Rezultatul se construieste la intoarcere? Atunci: apel recursiv, apoi R = [H|R1].
+6) Verifica de mana pe un exemplu mic, apoi pe lista vida.
+
+
+################################################################################
+CURS 1 - INTRODUCERE. RECURSIVITATE
+################################################################################
+
+========================================
+Tipuri de limbaje
+========================================
+
+IMPERATIVE (procedurale): Fortran, Cobol, Algol, Pascal, C ...
+- programul e o secventa de instructiuni
+- au atribuire si structuri de control
+- programatorul spune CE se calculeaza si CUM:
+  descrie ce e de calculat, organizeaza calculul, gestioneaza memoria
+
+DECLARATIVE (descriptive, aplicative): limbaje de nivel foarte inalt
+- se bazeaza pe expresii, nu pe instructiuni
+- programatorul spune CE, nu CUM
+- doua clase:
+  1. functionale (Lisp, ML, Scheme, Haskell, Erlang)
+     se concentreaza pe valori descrise prin expresii, evaluate automat
+  2. logice (Prolog, Datalog, Parlog)
+     se concentreaza pe afirmatii logice despre relatii, iar raspunsurile
+     se deduc automat
+- aplicatii in Inteligenta Artificiala: demonstrare automata, limbaj natural,
+  sisteme expert, invatare automata, agenti
+
+MULTIPARADIGMA: F#, Python, Scala
+INTERFATA CU ALTE LIMBAJE: SWI-Prolog si GNU Prolog pot lucra cu C si Java
+Logtalk integreaza logica si programarea orientata obiect.
+In Python exista biblioteci pentru programare logica si calcul simbolic (Karen, SymPy).
+
+Imperativ: ii spui calculatorului CUM sa rezolve.
+Prolog:    descrii ce relatii sunt adevarate, iar sistemul cauta solutia.
+
+========================================
+Recursivitate
+========================================
+
+Un subprogram se autoapeleaza, direct sau indirect.
+Orice functie calculabila poate fi exprimata prin functii recursive.
+
+Doua lucruri obligatorii:
+1) conditia de iesire (cazul de baza)
+2) regula recursiva
+
+Avantaj:    cod scurt si clar.
+Dezavantaj: se poate umple stiva cand sunt multe apeluri.
+            Prolog are recursivitatea de coada ca optimizare (vezi Curs 6).
+
+========================================
+Exemple din Curs 1
+========================================
+
+Cursul da aceste exemple ca modele matematice. Le ai mai jos si in Prolog.
+
+Notatii: l1 l2 ... ln este o lista, iar lista vida se scrie [].
+Semnul + inseamna "pun elementul in fata listei": e + L se scrie in Prolog [e|L].
+
+----------------------------------------
+1. Crearea listei (1, 2, ..., n)
+----------------------------------------
+
+Varianta b din curs, cu un predicat auxiliar pentru (i, i+1, ..., n):
+
+creare(i, n) = []                    daca i > n
+             = i + creare(i+1, n)    altfel
+
+creareLista(n) = creare(1, n)
+
+% creare(I:integer, N:integer, L:list)
+% (i, i, o) - determinist
+creare(I, N, []) :- I > N, !.
+creare(I, N, [I|R]) :-
+    I1 is I + 1,
+    creare(I1, N, R).
+
+% creareLista(N:integer, L:list)
+% (i, o) - determinist
+creareLista(N, L) :- creare(1, N, L).
+
+?- creareLista(4, L).
+=> L = [1,2,3,4].
+
+Varianta a din curs, direct recursiv, foloseste adaugarea la sfarsit (exemplul 3):
+lista(0) = [],  lista(n) = lista(n-1) cu n adaugat la sfarsit.
+
+Cursul scrie aceasta creare si in pseudocod, cu lista inlantuita:
+un nod are informatia e si adresa urm. creare(i, n) intoarce NIL daca i > n.
+Altfel creeaza nodul lui i, iar urm devine creare(i+1, n).
+In Prolog nu gestionezi tu memoria si adresele.
+
+----------------------------------------
+2. Suma 1 + 2 + ... + n
+----------------------------------------
+
+a) direct recursiv:
+suma(n) = 0               daca n = 0
+        = n + suma(n-1)   altfel
+
+% sumaN(N:integer, S:integer)
+% (i, o) - determinist
+sumaN(0, 0) :- !.
+sumaN(N, S) :-
+    N1 is N - 1,
+    sumaN(N1, S1),
+    S is S1 + N.
+
+?- sumaN(4, S).
+=> S = 10.
+
+b) cu un predicat auxiliar pentru i + (i+1) + ... + n:
+s(i, n) = 0               daca i > n
+        = i + s(i+1, n)   altfel
+
+% sAux(I:integer, N:integer, S:integer)
+% (i, i, o) - determinist
+sAux(I, N, 0) :- I > N, !.
+sAux(I, N, S) :-
+    I1 is I + 1,
+    sAux(I1, N, S1),
+    S is I + S1.
+
+sumaN(N, S) :- sAux(1, N, S).
+
+?- sumaN(4, S).
+=> S = 10.
+
+----------------------------------------
+3. Adaugarea unui element la sfarsitul listei
+----------------------------------------
+
+adaug(e, l1 ... ln) = [e]                     daca l e vida
+                    = l1 + adaug(e, l2 ... ln) altfel
+
+Codul este la Curs 3, Exemplul 2.1.
+
+----------------------------------------
+4. Apartenenta unui element la lista
+----------------------------------------
+
+apare(E, l1 ... ln) = fals               daca l e vida
+                    = adevarat           daca l1 = E
+                    = apare(E, l2 ... ln) altfel
+
+% apare(E:element, L:list)
+% (i, i) - determinist
+apare(E, [E|_]) :- !.
+apare(E, [_|T]) :- apare(E, T).
+
+?- apare(2, [1,2,3]).
+=> true.
+?- apare(9, [1,2,3]).
+=> false.
+
+Nu e nevoie de o clauza pentru []. Daca nu exista clauza potrivita, apelul esueaza.
+
+----------------------------------------
+5. De cate ori apare un element
+----------------------------------------
+
+nrap(E, l1 ... ln) = 0                         daca l e vida
+                   = 1 + nrap(E, l2 ... ln)    daca l1 = E
+                   = nrap(E, l2 ... ln)        altfel
+
+% nrap(E:element, L:list, N:integer)
+% (i, i, o) - determinist
+nrap(_, [], 0).
+nrap(E, [E|T], N) :-
+    !,
+    nrap(E, T, N1),
+    N is N1 + 1.
+nrap(E, [_|T], N) :- nrap(E, T, N).
+
+?- nrap(1, [1,2,1,3,1], N).
+=> N = 3 ;
+   false.
+
+----------------------------------------
+6. Verifica daca o lista este multime
+----------------------------------------
+
+eMultime(l1 ... ln) = adevarat             daca l e vida
+                    = fals                 daca l1 apare in l2 ... ln
+                    = eMultime(l2 ... ln)  altfel
+
+% eMultime(L:list)
+% (i) - determinist
+eMultime([]).
+eMultime([H|T]) :-
+    \+ apare(H, T),
+    eMultime(T).
+
+?- eMultime([1,2,3]).
+=> true.
+?- eMultime([1,2,1]).
+=> false.
+
+----------------------------------------
+7. Transforma o lista in multime
+----------------------------------------
+
+multime(l1 ... ln) = []                  daca l e vida
+                   = multime(l2 ... ln)  daca l1 apare in l2 ... ln
+                   = l1 + multime(l2 ... ln) altfel
+
+Se pastreaza ULTIMA aparitie a fiecarui element.
+
+% multime(L:list, R:list)
+% (i, o) - determinist
+multime([], []).
+multime([H|T], R) :-
+    apare(H, T),
+    !,
+    multime(T, R).
+multime([H|T], [H|R]) :- multime(T, R).
+
+?- multime([1,2,3,1,2], R).
+=> R = [3,1,2].
+
+----------------------------------------
+8. Inversa unei liste
+----------------------------------------
+
+a) direct recursiv: invers(l1 ... ln) = invers(l2 ... ln) cu l1 adaugat la sfarsit
+b) cu variabila colectoare:
+
+L          Col
+[1,2,3]    []
+[2,3]      [1]
+[3]        [2,1]
+[]         [3,2,1]
+
+Codul si complexitatea sunt la Curs 3, Exemplul 2.5.
+
+----------------------------------------
+9. Stergerea tuturor aparitiilor unui element
+----------------------------------------
+
+stergere(E, l1 ... ln) = []                          daca l e vida
+                       = l1 + stergere(E, l2 ... ln)  daca l1 diferit de E
+                       = stergere(E, l2 ... ln)      altfel
+
+% stergere(E:element, L:list, R:list)
+% (i, i, o) - determinist
+stergere(_, [], []).
+stergere(E, [E|T], R) :-
+    !,
+    stergere(E, T, R).
+stergere(E, [H|T], [H|R]) :- stergere(E, T, R).
+
+?- stergere(1, [1,2,1,3], R).
+=> R = [2,3] ;
+   false.
+
+----------------------------------------
+10. Al k-lea element (k >= 1)
+----------------------------------------
+
+element(l1 ... ln, k) = lista e vida: nu exista element
+                      = l1                     daca k = 1
+                      = element(l2 ... ln, k-1) altfel
+
+% element(L:list, K:integer, E:element)
+% (i, i, o) - determinist
+element([H|_], 1, H) :- !.
+element([_|T], K, E) :-
+    K1 is K - 1,
+    element(T, K1, E).
+
+?- element([10,20,30], 2, E).
+=> E = 20.
+?- element([10,20,30], 9, E).
+=> false.
+
+----------------------------------------
+11. Diferenta a doua multimi
+----------------------------------------
+
+diferenta(l, p) = []                     daca l e vida
+                = diferenta(l2...ln, p)  daca l1 apare in p
+                = l1 + diferenta(l2...ln, p) altfel
+
+% diferenta(L:list, P:list, R:list)
+% (i, i, o) - determinist
+diferenta([], _, []).
+diferenta([H|T], P, R) :-
+    apare(H, P),
+    !,
+    diferenta(T, P, R).
+diferenta([H|T], P, [H|R]) :- diferenta(T, P, R).
+
+?- diferenta([1,2,3,4], [2,4], R).
+=> R = [1,3].
+
+========================================
+Tema din Curs 1
+========================================
+
+1. Verifica daca un numar natural este prim.
+   Incerc divizorii de la 2 cat timp D * D =< N.
+
+% prim(N:integer)
+% (i) - determinist
+prim(N) :- N >= 2, faraDiv(N, 2).
+
+% faraDiv(N:integer, D:integer)  - N nu are divizori de la D in sus
+% (i, i) - determinist
+faraDiv(N, D) :- D * D > N, !.
+faraDiv(N, D) :-
+    N mod D =\= 0,
+    D1 is D + 1,
+    faraDiv(N, D1).
+
+?- prim(7).
+=> true.
+?- prim(9).
+=> false.
+?- prim(1).
+=> false.
+
+2. Suma primelor k elemente dintr-o lista numerica.
+
+% sumaK(L:list, K:integer, S:integer)
+% (i, i, o) - determinist
+sumaK(_, 0, 0) :- !.
+sumaK([], _, 0).
+sumaK([H|T], K, S) :-
+    K1 is K - 1,
+    sumaK(T, K1, S1),
+    S is S1 + H.
+
+?- sumaK([1,2,3,4], 2, S).
+=> S = 3.
+
+3. Sterge primele k numere pare dintr-o lista numerica.
+
+% stergeKPare(L:list, K:integer, R:list)
+% (i, i, o) - determinist
+stergeKPare(L, 0, L) :- !.
+stergeKPare([], _, []).
+stergeKPare([H|T], K, R) :-
+    H mod 2 =:= 0,
+    !,
+    K1 is K - 1,
+    stergeKPare(T, K1, R).
+stergeKPare([H|T], K, [H|R]) :- stergeKPare(T, K, R).
+
+?- stergeKPare([1,2,3,4,6,8], 2, R).
+=> R = [1,3,6,8].
+
+
+################################################################################
+CURS 2 - INTRODUCERE IN LIMBAJUL PROLOG
+################################################################################
+
+========================================
+Ce este Prolog
+========================================
+
+PROgrammation en LOGique, creat la Universitatea din Marsilia in jurul anului 1970.
+Se foloseste in baze de date, inteligenta artificiala, logica matematica,
+demonstrare de teoreme, sisteme expert, ecuatii simbolice.
+Exista standardul ISO-Prolog. Noi folosim SWI-Prolog (din 1986).
+Alte implementari: Turbo Prolog, Visual Prolog, GNU Prolog, Sicstus Prolog, Parlog.
+SWI-Prolog are interfata cu C si Java, sistemul grafic XPCE si multithreading.
+
+Programul este o colectie de clauze Horn: fapte si reguli.
+GOAL = concluzia pe care Prolog trebuie sa o demonstreze.
+
+Cum lucreaza Prolog:
+- foloseste rezolutia si rationamentul inapoi (pleaca de la goal)
+- clauzele sunt incercate de sus in jos
+- subgoal-urile unei clauze sunt incercate de la stanga la dreapta
+- cauta in adancime (depth-first), cu backtracking
+
+========================================
+Din logica in Prolog
+========================================
+
+Logica                         Prolog
+p -> q                         q :- p.
+p1 si p2 si ... pn -> q        q :- p1, p2, ..., pn.
+p1 sau p2 -> q                 q :- p1 ; p2.    SAU doua clauze: q :- p1.  q :- p2.
+
+Exemple:
+pentru orice x: p(x) si q(x) -> r(x)     r(X) :- p(X), q(X).
+pentru orice x: w(x) sau s(x) -> p(x)    p(X) :- w(X).
+                                         p(X) :- s(X).
+pentru orice x: t(x) -> s(x) si q(x)     s(X) :- t(X).
+                                         q(X) :- t(X).
+t(a)                                     t(a).
+w(b)                                     w(b).
+
+Concluzii de demonstrat:
+r(X) :- p(X), q(X).
+p(X) :- w(X).
+p(X) :- s(X).
+s(X) :- t(X).
+q(X) :- t(X).
+t(a).
+w(b).
+
+?- r(a).
+=> true.
+?- q(b).
+=> false.
+
+Intrebarea din curs: s(x) -> p(x) SAU q(x) se poate scrie direct in Prolog?
+NU. O clauza Horn are o singura concluzie in cap, deci "sau" nu poate sta in cap.
+
+========================================
+Elemente de baza
+========================================
+
+1. TERMEN
+   SIMPLU:
+     constanta:
+       simbol: litere, cifre, _, incepe cu litera mica      ana, x1, nr_par
+       numar: intreg sau real                               3, -2, 3.5
+       sir de caractere: 'text'
+     variabila: litere, cifre, _, incepe cu litera mare     X, Rez, L1
+       _ este variabila anonima
+   COMPUS: data(2, mai, 2024) (vezi Curs 6)
+       listele sunt un caz special de termeni compusi
+
+   ATOM = simbol + string + sir de caractere speciale + [] (lista vida)
+   Caractere speciale: + * / < > = : . & _ ~
+
+2. COMENTARIU: % ...   sau   /* ... */
+
+3. PREDICAT
+   standard (fail, number, write ...) sau definit de tine
+   nume(obiect, obiect, ...)
+   Tipuri folosite in specificari:
+     number (integer, real)
+     atom (symbol, string, sir de caractere speciale)
+     list, scris list = tip_de_baza*   de exemplu: el = integer   list = el*
+   In SWI-Prolog nu declari predicate si tipuri in cod. Le scrii doar in comentarii.
+
+4. CLAUZA
+   fapt:   relatie adevarata             mama(a, b).
+   regula: se deduce din alte relatii    parinte(X, Y) :- mama(X, Y).
+
+5. INTREBARE (GOAL)
+   Raspunde cu true sau false.
+   CWA (Closed World Assumption): ce nu se poate demonstra din program e considerat fals.
+
+========================================
+Fapte, reguli, intrebari
+========================================
+
+% parinte(X, Y): X e parintele lui Y
+parinte(maria, ion).
+parinte(ion, ana).
+parinte(maria, george).
+
+% bunica(X, Y): X e parintele lui Z, iar Z e parintele lui Y
+bunica(X, Y) :-
+    parinte(X, Z),
+    parinte(Z, Y).
+
+?- parinte(maria, ion).
+=> true.
+?- parinte(ion, maria).
+=> false.
+?- parinte(maria, X).
+=> X = ion ;
+   X = george.
+?- bunica(maria, Y).
+=> Y = ana ;
+   false.
+
+Exercitiul tau:
+student(ana).
+student(mihai).
+student(ion).
+
+promovat(ana).
+promovat(ion).
+
+% reusit(X): X este student SI a promovat
+reusit(X) :-
+    student(X),
+    promovat(X).
+
+?- student(mihai).
+=> true.
+?- promovat(X).
+=> X = ana ;
+   X = ion.
+?- reusit(X).
+=> X = ana ;
+   X = ion.
+
+Exemplul din curs:
+tata(X, Y) = Y este tatal lui X, mama(X, Y) = Y este mama lui X.
+
+mama(a, b).
+mama(e, b).
+tata(c, d).
+tata(a, d).
+
+parinte(X, Y) :- tata(X, Y).
+parinte(X, Y) :- mama(X, Y).
+
+% frate(X, Y): Y este fratele lui X
+frate(X, Y) :-
+    parinte(X, Z),
+    parinte(Y, Z),
+    X \= Y.
+
+?- parinte(a, b).
+=> true.
+?- parinte(a, X).
+=> X = d ;
+   X = b.
+?- parinte(a, f).
+=> false.
+?- frate(a, X).
+=> X = c ;
+   X = e.
+?- frate(a, _).
+=> true ;
+   true.
+
+La ultima, Prolog nu afiseaza valoarea pentru _ . Spune doar ca exista.
+
+========================================
+Potrivire (matching) si unificare
+========================================
+
+Prolog NU are atribuire. Variabilele primesc valori prin potrivire.
+libera (free) = nu are valoare.  legata (bound) = are valoare.
+O variabila ramane legata cat e nevoie pentru o solutie.
+La backtracking, Prolog o dezleaga si cauta alte solutii.
+Nu poti stoca informatii in variabile. Le transmiti prin argumente.
+
+Reguli de potrivire:
+1. Structurile identice se potrivesc:      p(a, b) cu p(a, b)
+2. O variabila libera primeste valoarea:   p(a, X) cu p(a, b)  => X = b
+3. O variabila legata se comporta ca o constanta. Cu X = b:
+      p(a, X) se potriveste cu p(a, b)
+      p(a, X) NU se potriveste cu p(a, c)
+4. Doua variabile libere se potrivesc intre ele: p(a, X) cu p(a, Y)
+
+Structurile trebuie sa aiba acelasi nume si acelasi numar de argumente (aritate).
+
+?- persoana(X) = persoana(ana).
+=> X = ana.
+?- persoana(X) = student(ana).
+=> false.
+
+Mecanismul prin care Prolog face aceasta potrivire se numeste UNIFICARE.
+
+DE CE H = E POATE FI SI VERIFICARE:
+?- 3 = 3.
+=> true.
+?- 3 = 1.
+=> false.
+?- X = 3.
+=> X = 3.
+Daca ambele parti au valori, = verifica. Daca una e libera, = leaga.
+
+========================================
+Modele de flux
+========================================
+
+Modelul de flux spune ce argumente sunt date (i) si ce argumente se cer (o).
+
+Pentru factorial(N, F):
+(i,i)  verifica daca N! = F
+(i,o)  calculeaza F = N!
+(o,i)  gaseste N pentru care N! = F
+
+Nu orice predicat functioneaza in orice model. Depinde de cum e scris.
+
+% lungime(L:list, N:integer)
+% (i, o), (i, i) - determinist
+lungime([], 0).
+lungime([_|T], N) :-
+    lungime(T, N1),      % lungimea cozii
+    N is N1 + 1.         % adaug elementul ignorat
+
+?- lungime([10,20,30], N).
+=> N = 3.
+?- lungime([10,20,30], 3).
+=> true.
+
+Un predicat poate fi determinist intr-un model si nedeterminist in altul.
+Verifica intotdeauna daca implementarea suporta modelul cerut.
+
+========================================
+Sintaxa regulilor
+========================================
+
+cap_regula :-
+    subgoal1,
+    subgoal2,
+    subgoal3.
+
+Fiecare subgoal e un apel de predicat.
+Daca un subgoal reuseste, Prolog trece la urmatorul.
+Daca toate reusesc, regula reuseste.
+Daca unul esueaza, Prolog revine la subgoal-ul anterior si cauta alte legari.
+Acest mecanism este BACKTRACKING.
+
+========================================
+Operatori de egalitate
+========================================
+
+X = Y     pot fi unificati?
+          Daca una e libera, se leaga. Daca ambele sunt legate, verifica egalitatea.
+X \= Y    NU pot fi unificati?
+\+ X = Y  acelasi lucru scris cu negatie
+X == Y    sunt deja identici? Nu leaga nimic.
+X \== Y   nu sunt identici? Nu leaga nimic.
+
+?- [a,b] = [a,b].
+=> true.
+?- [X,Y] = [a,b].
+=> X = a,
+   Y = b.
+?- [X,Y,Z] \= [a,b].
+=> true.
+?- [X,Y] \= [a,b].
+=> false.
+?- \+ a = a.
+=> false.
+?- \+ [a,b] = [X,Y,Z].
+=> true.
+?- [2,3] == [2,3].
+=> true.
+?- R == 1.
+=> false.
+?- [2,3] \== [3,2].
+=> true.
+?- a \== a.
+=> false.
+?- R \== 1.
+=> true.
+?- ana \= ion.
+=> true.
+?- ana \= ana.
+=> false.
+?- X \= ana.
+=> false.
+
+La ultima, X e libera si s-ar putea lega de ana. Deci se pot unifica, iar \= esueaza.
+
+DIFERENTA = fata de == :
+X = 1   leaga X de 1.
+R == 1  nu leaga nimic. R e libera, deci nu e identica cu 1, deci false.
+
+========================================
+CAPCANA CEA MAI IMPORTANTA: = , is , =:=
+========================================
+
+2+4 este doar o structura. Scrisa asa, nu efectueaza adunarea.
+
+?- X = 2 + 3.
+=> X = 2+3.
+?- X is 2 + 3.
+=> X = 5.
+?- 2 + 3 = 5.
+=> false.
+?- 2 + 3 =:= 5.
+=> true.
+?- 2 + 4 = 2 + 4.
+=> true.
+?- 2 + 4 = 4 + 2.
+=> false.
+?- 6 == 2 + 4.
+=> false.
+
+is:
+- dreapta trebuie sa fie o expresie numerica, cu toate variabilele legate
+- daca stanga e libera, primeste rezultatul
+- daca stanga e legata, verifica egalitatea numerica
+- doar DREAPTA se calculeaza
+
+?- 5 is 2 + 3.
+=> true.
+?- 2 + 3 is 5.
+=> false.
+?- X is 2 + Y.
+=> eroare: Arguments are not sufficiently instantiated
+
+=:= si =\= :
+- calculeaza AMBELE parti
+- toate variabilele trebuie sa fie legate
+
+?- 2 + 4 =\= 7.
+=> true.
+?- 2 + 4 =< 5 + 2.
+=> true.
+?- X =:= 5.
+=> eroare: Arguments are not sufficiently instantiated
+
+Exercitiu de recapitulare:
+?- X = 2.
+=> X = 2.
+?- 2 = 3.
+=> false.
+?- 2 is 1 + 1.
+=> true.
+?- 2 =:= 1 + 1.
+=> true.
+?- 2 \= 3.
+=> true.
+?- 2 == 2.
+=> true.
+
+========================================
+Functii aritmetice
+========================================
+
+X mod Y    restul impartirii
+X div Y    catul impartirii
+abs(X)     valoarea absoluta
+sqrt(X)    radacina patrata
+round(X)   rotunjire la cel mai apropiat intreg
+
+?- X is 7 mod 2.
+=> X = 1.
+?- X is 7 div 2.
+=> X = 3.
+?- X is abs(-3).
+=> X = 3.
+?- X is sqrt(16).
+=> X = 4.0.
+?- X is round(2.56).
+=> X = 3.
+?- X is round(2.4).
+=> X = 2.
+
+Acestea se folosesc NUMAI intr-un calcul: dupa is sau intr-o comparatie numerica.
+
+Numar par:   X mod 2 =:= 0
+Numar impar: X mod 2 =\= 0
+
+========================================
+Factorialul (3 variante din curs)
+========================================
+
+Varianta 1: conditie N > 0, fara cut
+% fact1(N:integer, F:integer)
+% (i, i), (i, o)
+fact1(0, 1).
+fact1(N, F) :-
+    N > 0,
+    N1 is N - 1,
+    fact1(N1, F1),
+    F is N * F1.
+
+?- fact1(3, F).
+=> F = 6 ;
+   false.
+?- fact1(3, 6).
+=> true ;
+   false.
+?- fact1(N, 6).
+=> eroare: Arguments are not sufficiently instantiated
+
+DE CE E NEVOIE DE N > 0?
+Pentru N = 0 se potriveste si clauza a doua. Fara conditie, la ; ar calcula
+N1 = -1, -2, ... si nu s-ar mai opri.
+
+DE CE NU MERGE (o, i)?
+N > 0 se executa cand N e inca liber.
+
+Varianta 2: cut in cazul de baza (taietura rosie)
+% fact2(N:integer, F:integer)
+% (i, i), (i, o)
+fact2(0, 1) :- !.
+fact2(N, F) :-
+    N1 is N - 1,
+    fact2(N1, F1),
+    F is N * F1.
+
+?- fact2(3, F).
+=> F = 6.
+?- fact2(3, 6).
+=> true.
+
+CAPCANA: fact2(-1, F) si fact2(0, 5) nu se opresc singure.
+Clauza fact2(0, 1) nu li se potriveste, iar a doua clauza coboara mereu: -1, -2, -3 ...
+Se termina doar cand Prolog ramane fara stiva.
+
+Varianta 3: cazul de baza la sfarsit
+% fact3(N:integer, F:integer)
+% (i, i), (i, o)
+fact3(N, F) :-
+    N > 0,
+    N1 is N - 1,
+    fact3(N1, F1),
+    F is N * F1.
+fact3(0, 1).
+
+?- fact3(3, N).
+=> N = 6.
+
+Pentru N = 0, prima clauza esueaza la N > 0, iar a doua da raspunsul.
+Nu mai ramane nicio alternativa, deci nu mai apare ; false.
+
+
+################################################################################
+CURS 3 - PREDICATE DETERMINISTE SI NEDETERMINISTE
+################################################################################
+
+========================================
+Determinist si nedeterminist
+========================================
+
+Determinist:    o singura solutie.
+Nedeterminist:  mai multe solutii.
+
+Acelasi predicat poate fi determinist intr-un model de flux si nedeterminist in altul.
+
+========================================
+Backtracking, pe scurt
+========================================
+
+Prolog incearca o regula. Daca ii ceri alta solutie sau daca un subgoal esueaza,
+se intoarce la ultimul punct cu alternative si incearca urmatoarea.
+
+culoare(rosu).
+culoare(albastru).
+culoare(verde).
+
+?- culoare(X).
+=> X = rosu ;
+   X = albastru ;
+   X = verde.
+
+========================================
+Predicate predefinite
+========================================
+
+var(X)       X e libera?
+number(X)    X e legata la un numar?
+integer(X)   X e legata la un intreg?
+float(X)     X e legata la un real?
+atom(X)      X e legata la un atom?
+atomic(X)    atom(X) sau number(X)
+is_list(X)   X e lista?   (il folosesti la listele eterogene)
+
+?- number(25).
+=> true.
+?- integer(3.5).
+=> false.
+?- float(3.5).
+=> true.
+?- var(X).
+=> true.
+?- X = ana, var(X).
+=> false.
+?- atom(ana).
+=> true.
+?- atom(3).
+=> false.
+?- atomic(3).
+=> true.
+?- is_list([1,2]).
+=> true.
+?- is_list(5).
+=> false.
+
+CAPCANA, atomi si stringuri:
+?- atom([]).
+=> false.
+?- atom('text').
+=> true.
+?- atom("text").
+=> false.
+Cursul spune ca [] e atom, dar in SWI-Prolog 7 si mai nou [] nu trece testul atom.
+Tot asa, "text" cu ghilimele duble e string, nu atom.
+Daca testul verifica elemente cu atom(X), tine cont de asta. Pentru [] foloseste is_list.
+
+========================================
+findall - toate solutiile intr-o lista
+========================================
+
+findall(Ce_colectez, Scop, Lista)
+
+p(a, b).
+p(b, c).
+p(a, c).
+p(a, d).
+
+% toate(X:atom, L:list)
+% (i, o) - determinist
+toate(X, L) :- findall(Y, p(X, Y), L).
+
+nota(ana, 9).
+nota(mihai, 7).
+nota(ion, 10).
+nota(maria, 8).
+
+?- toate(a, L).
+=> L = [b,c,d].
+?- findall(Y, nota(_, Y), Note).
+=> Note = [9,7,10,8].
+?- findall(X, nota(X, _), Nume).
+=> Nume = [ana,mihai,ion,maria].
+?- findall(X, nota(X, 100), L).
+=> L = [].
+
+findall nu esueaza cand nu exista solutii. Intoarce lista vida.
+Foloseste-l cand ai un predicat NEDETERMINIST si vrei TOATE solutiile.
+
+========================================
+Negatie: not si \+
+========================================
+
+not(scop) si \+ scop reusesc daca scopul NU se poate demonstra (negare prin esec).
+
+?- \+ (2 = 4).
+=> true.
+?- not(2 = 4).
+=> true.
+
+student(ana).
+student(mihai).
+
+?- \+ student(ana).
+=> false.
+?- \+ student(ion).
+=> true.
+
+========================================
+Liste
+========================================
+
+Listele din SWI-Prolog sunt eterogene: elementele pot avea tipuri diferite.
+[1, 2, 3]   [dog, cat]   ["ana", "ion"]   [1, a, [2,3]]
+
+O lista are:
+cap (head):  PRIMUL ELEMENT     => element
+coada (tail): RESTUL LISTEI     => mereu lista
+
+Lista       Cap     Coada
+[a,b,c]     a       [b,c]
+[c]         c       []
+[]          lista vida nu are nici cap, nici coada
+
+Scrieri echivalente ale listei [a,b,c]:
+[a | [b,c]]      [a | [b | [c]]]      [a | [b | [c | []]]]
+[a, b | [c]]     [a, b, c | []]
+
+?- [a,b,c] = [H|T].
+=> H = a,
+   T = [b,c].
+?- [a,b,c] = [H|[H1|T]].
+=> H = a,
+   H1 = b,
+   T = [c].
+?- [a,b,c] = [X,Y|T].
+=> X = a,
+   Y = b,
+   T = [c].
+?- [c] = [H|T].
+=> H = c,
+   T = [].
+?- [] = [H|T].
+=> false.
+
+Tipare utile in capul clauzei:
+[]          lista vida
+[A]         exact un element
+[A,B]       exact doua elemente
+[H|T]       cel putin un element
+[A,B|T]     cel putin doua elemente
+[E|T] cu E si ca argument: predicat(E, [E|T]) => primul element trebuie sa fie E
+
+Modelul standard:
+predicat([], ...).                   % cazul de baza
+predicat([H|T], ...) :-              % cazul recursiv
+    ...,
+    predicat(T, ...).
+
+========================================
+Exemple de baza pe liste
+========================================
+
+% suma(L:list of numbers, S:number)
+% (i, o) - determinist
+suma([], 0).
+suma([X|T], S) :-
+    suma(T, S1),
+    S is S1 + X.
+
+?- suma([1,2,3], S).
+=> S = 6.
+
+Numarul de elemente pare, varianta 1 (cu calcul):
+% numara_pare(L:list of integers, N:integer)
+% (i, o) - determinist
+numara_pare([], 0).
+numara_pare([X|T], N) :-
+    numara_pare(T, N1),
+    N is N1 + ((X mod 2) + 1) mod 2.
+
+?- numara_pare([1,2,3,4], N).
+=> N = 2.
+
+ATENTIE: %  incepe un comentariu. Restul impartirii se scrie mod.
+
+Varianta 2 (cu cazuri):
+numara_pare([], 0).
+numara_pare([X|T], N) :-
+    X mod 2 =:= 0,
+    numara_pare(T, N1),
+    N is N1 + 1.
+numara_pare([X|T], N) :-
+    X mod 2 =\= 0,
+    numara_pare(T, N).
+
+?- numara_pare([1,2,3,4], N).
+=> N = 2 ;
+   false.
+
+========================================
+Exemplu 2.1 - Adaugare la sfarsit
+========================================
+
+adaug(e, l1 ... ln) = [e]                      daca l e vida
+                    = l1 + adaug(e, l2 ... ln) altfel
+
+% adaug(E:element, L:list, LRez:list)
+% (i, i, o) - determinist
+adaug(E, [], [E]).                    % adaug(E, [], Rez) :- Rez = [E].
+adaug(E, [H|T], [H|Rez]) :-           % adaug(E, [H|T], Rez) :-
+    adaug(E, T, Rez).                 %     adaug(E, T, L), Rez = [H|L].
+
+?- adaug(3, [1,2], L).
+=> L = [1,2,3] ;
+   false.
+
+Cele doua forme sunt echivalente:
+[H|Rez] direct in cap  SAU  apel, apoi Rez = [H|L].
+
+Complexitate: theta(n).
+
+Alte modele de flux:
+?- adaug(1, [2,3], [2,3,1]).
+=> true ;
+   false.
+   (i, i, i) - determinist
+?- adaug(E, [2,3], [2,3,1]).
+=> E = 1.
+   (o, i, i) - determinist
+?- adaug(1, L, [2,3,1]).
+=> L = [2,3] ;
+   false.
+   (i, o, i) - determinist
+?- adaug(E, L, [2,3,1]).
+=> E = 1,
+   L = [2,3] ;
+   false.
+   (o, o, i) - determinist
+
+========================================
+Exemplu 2.2 - Apartenenta (member)
+========================================
+
+E apartine listei daca e capul ei. Altfel, daca apartine cozii.
+
+Varianta 1:
+% member1(E:element, L:list)
+% (i, i) - determinist, (o, i) - nedeterminist
+member1(E, [E|_]).
+member1(E, [_|L]) :- member1(E, L).
+
+?- member1(3, [1,2,3]).
+=> true ;
+   false.
+?- member1(1, [1,2,1]).
+=> true ;
+   true ;
+   false.
+?- member1(E, [1,2,3]).
+=> E = 1 ;
+   E = 2 ;
+   E = 3 ;
+   false.
+
+Varianta 2 (cu cut, doar prima solutie):
+member2(E, [E|_]) :- !.
+member2(E, [_|L]) :- member2(E, L).
+
+?- member2(1, [1,2,1]).
+=> true.
+?- member2(E, [1,2,3]).
+=> E = 1.
+
+Cut-ul a oprit generarea. In (o, i) acum vezi doar primul element.
+
+Varianta 3 (clauzele inversate):
+member3(E, [_|L]) :- member3(E, L).
+member3(E, [E|_]).
+
+?- member3(E, [1,2,3]).
+=> E = 3 ;
+   E = 2 ;
+   E = 1.
+?- member3(4, [1,2,3]).
+=> false.
+?- member3(2, [1,2,3]).
+=> true ;
+   false.
+
+Ordinea clauzelor schimba ordinea solutiilor.
+
+Tradus membru(X, [_|T]) :- membru(X, T).
+"X este in lista daca X este in restul listei, dupa ce ignor primul element."
+
+========================================
+Exemplu 2.3 - Factorial cu variabile colectoare
+========================================
+
+Simuleaza un ciclu:
+i <- 1, P <- 1
+cat timp i < n: i <- i + 1, P <- P * i
+F <- P
+
+% fact(N:integer, F:integer)
+% (i, i), (i, o) - determinist
+fact(N, F) :- fact_aux(N, F, 1, 1).
+
+% fact_aux(N:integer, F:integer, I:integer, P:integer)
+% (i, i, i, i), (i, o, i, i) - determinist
+fact_aux(N, F, N, F) :- !.
+fact_aux(N, F, I, P) :-
+    I1 is I + 1,
+    P1 is P * I1,
+    fact_aux(N, F, I1, P1).
+
+?- fact(4, F).
+=> F = 24.
+
+Cum citesti fact_aux(N, F, N, F): daca I a ajuns N, rezultatul F este P.
+Toate variabilele ciclului devin argumente. Rezultatul e o recursivitate de coada.
+N trebuie sa fie nenul, cum cere exemplul.
+
+Tema din curs: factorial in toate modelele (i,i), (i,o), (o,i).
+% factorial(N:integer, F:integer)
+% (i, i), (i, o), (o, i) - determinist
+factorial(N, F) :-
+    var(N),
+    !,
+    cauta(0, 1, N, F).
+factorial(N, F) :-
+    N >= 0,
+    fact1(N, R),
+    !,
+    F = R.
+
+% fact1(N:integer, F:integer)
+% (i, o) - determinist
+fact1(0, 1) :- !.
+fact1(N, F) :-
+    N1 is N - 1,
+    fact1(N1, F1),
+    F is N * F1.
+
+% cauta(I:integer, P:integer, N:integer, F:integer)  - P = I!
+% (i, i, o, i) - determinist
+cauta(I, F, I, F) :- !.
+cauta(I, P, N, F) :-
+    P < F,
+    I1 is I + 1,
+    P1 is P * I1,
+    cauta(I1, P1, N, F).
+
+?- factorial(3, 6).
+=> true.
+?- factorial(3, F).
+=> F = 6.
+?- factorial(N, 6).
+=> N = 3.
+?- factorial(N, 7).
+=> false.
+
+Ideea: var(N) alege ramura. In (o, i) pornesc de la 0! = 1 si cresc pana ajung la F
+sau il depasesc.
+
+========================================
+Exemplu 2.4 - Ce face codul? (tip de exercitiu)
+========================================
+
+% find(L:list of numbers, M:number)
+% (i, o) - determinist
+find([E], E) :- !.
+find([H|T], M) :-
+    find(T, M),
+    M =< H,
+    !.
+find([H|_], H).
+
+% del(L:list of numbers, R:list of numbers)
+% (i, o) - determinist
+del([], []).
+del([H|T], T) :-
+    find([H|T], M),
+    H is M,
+    !.
+del([H|T], [H|Rez]) :-
+    del(T, Rez).
+
+?- find([4,1,2,1,3], R).
+=> R = 1.
+?- del([4,1,2,1,3], R).
+=> R = [4,2,1,3].
+
+find da MINIMUL. del sterge PRIMA aparitie a minimului.
+
+Cum citesti clauzele lui find:
+- minimul cozii M e cel mult H? Atunci M e minimul listei.
+- altfel, H e minimul.
+
+CAPCANA: H is M functioneaza ca verificare, pentru ca ambele sunt legate.
+
+========================================
+Exemplu 2.5 - Inversa unei liste
+========================================
+
+Varianta A, direct recursiv (foloseste adaug):
+% invers(L:list, LRez:list)
+% (i, o) - determinist
+invers([], []).
+invers([H|T], Rez) :-
+    invers(T, L),
+    adaug(H, L, Rez).
+
+?- invers([1,2,3], R).
+=> R = [3,2,1] ;
+   false.
+
+Complexitate: theta(n^2), pentru ca adaug e liniar si se apeleaza de n ori.
+
+Varianta B, cu variabila colectoare:
+L          Col
+[1,2,3]    []
+[2,3]      [1]
+[3]        [2,1]
+[]         [3,2,1]
+
+% invers(L:list, LRez:list)
+% (i, o) - determinist
+invers(L, Rez) :- invers_aux([], L, Rez).
+
+% invers_aux(Col:list, L:list, LRez:list)  - primul argument e colectoarea
+% (i, i, o) - determinist
+invers_aux(Col, [], Col).
+invers_aux(Col, [H|T], Rez) :-
+    invers_aux([H|Col], T, Rez).
+
+?- invers([1,2,3], R).
+=> R = [3,2,1] ;
+   false.
+
+Complexitate: theta(n).
+
+CE ESTE O COLECTOARE: un argument in plus, in care adun rezultatul pas cu pas.
+Pornesc cu o valoare initiala, iar in cazul de baza colectoarea devine rezultatul.
+
+Colectoarea NU reduce mereu complexitatea.
+Daca adaug la SFARSITUL colectoarei, complexitatea poate creste (vezi 2.6 B).
+
+========================================
+Exemplu 2.6 - Elementele pare (cu ordinea pastrata)
+========================================
+
+Varianta A, direct recursiv:
+% pare(L:list, LRez:list)
+% (i, o) - determinist
+pare([], []).
+pare([H|T], [H|Rez]) :-
+    H mod 2 =:= 0,
+    !,
+    pare(T, Rez).
+pare([_|T], Rez) :-
+    pare(T, Rez).
+
+?- pare([1,2,3,4], R).
+=> R = [2,4].
+
+Complexitate: theta(n).
+
+Varianta B, cu colectoare:
+% pare(L:list, LRez:list)
+% (i, o) - determinist
+pare(L, Rez) :- pare_aux(L, Rez, []).
+
+% pare_aux(L:list, LRez:list, Col:list)
+% (i, o, i) - determinist
+pare_aux([], Rez, Rez).
+pare_aux([H|T], Rez, Col) :-
+    H mod 2 =:= 0,
+    !,
+    adaug(H, Col, ColN),      % adaugare la sfarsit
+    pare_aux(T, Rez, ColN).
+pare_aux([_|T], Rez, Col) :-
+    pare_aux(T, Rez, Col).
+
+?- pare([1,2,3,4], R).
+=> R = [2,4] ;
+   false.
+
+Complexitate in cazul defavorabil: theta(n^2), din cauza adaug.
+De aici se vede ca varianta A e mai buna.
+
+========================================
+Exemplu 2.7 - Perechi crescatoare
+========================================
+
+Tiparul: predicat nedeterminist + findall.
+
+pereche(e, l1 ... ln) = 1. (e, l1)                  daca e < l1
+                        2. pereche(e, l2 ... ln)
+
+perechi(l1 ... ln)    = 1. pereche(l1, l2 ... ln)
+                        2. perechi(l2 ... ln)
+
+% pereche(E:element, L:list, LRez:list)
+% (i, i, o) - nedeterminist
+pereche(A, [B|_], [A, B]) :-
+    A < B.
+pereche(A, [_|T], P) :-
+    pereche(A, T, P).
+
+% perechi(L:list, LRez:list)
+% (i, o) - nedeterminist
+perechi([H|T], P) :-
+    pereche(H, T, P).
+perechi([_|T], P) :-
+    perechi(T, P).
+
+% toatePerechi(L:list, LRez:list)
+% (i, o) - determinist
+toatePerechi(L, LRez) :-
+    findall(X, perechi(L, X), LRez).
+
+?- pereche(2, [1,3,4], L).
+=> L = [2,3] ;
+   L = [2,4] ;
+   false.
+?- perechi([2,1,4], L).
+=> L = [2,4] ;
+   L = [1,4] ;
+   false.
+?- toatePerechi([2,1,3,4], L).
+=> L = [[2,3],[2,4],[1,3],[1,4],[3,4]].
+?- perechi([5,4,2], L).
+=> false.
+?- toatePerechi([5,4,2], L).
+=> L = [].
+
+Observatie: nedeterminismul inseamna doua clauze fara cut.
+Prima da o solutie, a doua merge mai departe pe coada.
+
+========================================
+Exemplu 2.8 - LISTE ETEROGENE
+========================================
+
+O lista eterogena are elemente de tipuri diferite: [1, a, [1,2,3], 4]
+Tipul se testeaza cu number, is_list, atom etc.
+
+Se cere suma numerelor din lista, inclusiv din subliste.
+?- suma([1,a,[1,2,3],4], S).   => S = 11.
+
+% sumalist(L:list of numbers, S:number)
+% (i, o) - determinist
+sumalist([], 0).
+sumalist([H|T], S) :-
+    sumalist(T, S1),
+    S is S1 + H.
+
+% suma(L:list, S:number)
+% (i, o) - determinist
+suma([], 0).
+suma([H|T], S) :-
+    number(H),
+    !,
+    suma(T, S1),
+    S is H + S1.
+suma([H|T], S) :-
+    is_list(H),
+    !,
+    sumalist(H, S1),
+    suma(T, S2),
+    S is S1 + S2.
+suma([_|T], S) :-
+    suma(T, S).
+
+?- suma([1,a,[1,2,3],4], S).
+=> S = 11.
+?- suma([a,b,[]], S).
+=> S = 0.
+
+SCHEMA LISTELOR ETEROGENE (pentru toate punctele b din P2):
+1) scrii predicatul pentru o lista simpla
+2) in predicatul eterogen ai 3 clauze:
+
+prel([], []).
+prel([H|T], [R1|R]) :-      % H este sublista: o prelucrez
+    is_list(H),
+    !,
+    pred_simplu(H, R1),
+    prel(T, R).
+prel([H|T], [H|R]) :-       % H nu este lista: il pastrez
+    prel(T, R).
+
+
+################################################################################
+CURS 4 - CONTROLAREA BACKTRACKING-ULUI
+################################################################################
+
+========================================
+Operatorul ! (cut, taietura)
+========================================
+
+! reuseste imediat. Dupa ce Prolog trece de el:
+- nu mai poate reveni la subgoal-urile dinaintea lui !, din aceeasi clauza
+- nu mai poate incerca ALTE CLAUZE ale aceluiasi predicat
+
+Ce se afla DUPA ! poate face backtracking normal.
+
+r1 :- a, b, !, c.
+Prolog pastreaza prima solutie pentru a si b, iar c poate da mai multe solutii.
+Nu se mai intoarce la a sau b si nu incearca alte clauze ale lui r1.
+
+! nu opreste programul. Efectul lui depinde de pozitia in clauza.
+
+DOUA TIPURI:
+Taietura VERDE: elimina cautari inutile, dar solutiile raman aceleasi.
+Taietura ROSIE: e ceruta de logica. Daca o stergi, apar solutii gresite.
+
+Exemplu verde: conditiile se exclud deja
+max(X, Y, X) :- X >= Y, !.
+max(X, Y, Y) :- X < Y.
+
+Exemplu rosu: a doua clauza nu mai verifica nimic
+aux(H, M, Rez) :- H >= M, !, Rez = H.
+aux(_, M, M).
+
+========================================
+Cut ca IF / ELSE si CASE
+========================================
+
+if cond1 then corp1          predicat(...) :- cond1, !, corp1.
+else if cond2 then corp2     predicat(...) :- cond2, !, corp2.
+else corp_else               predicat(...) :- corp_else.
+
+case X of                    predicat(X) :- X = v1, !, corp1.
+  v1: corp1                  predicat(X) :- X = v2, !, corp2.
+  v2: corp2                  predicat(X) :- corp_else.
+  else corp_else
+
+Conditia poate sta si direct in capul clauzei:
+r(1) :- !, a, b, c.                       r(X) :- X = 1, !, a, b, c.
+r(2) :- !, d.                  este la    r(X) :- X = 2, !, d.
+r(3) :- !, e.                  fel cu     r(X) :- X = 3, !, e.
+r(_) :- write("restul").                  r(_) :- write("restul").
+
+IF / ELSE EXPLICAT PE CODUL TAU:
+% aux(H:integer, M:integer, Rez:integer)
+% (i, i, o) - determinist
+aux(H, M, Rez) :- H >= M, !, Rez = H.
+aux(_, M, M).
+
+?- aux(7, 5, R).
+=> R = 7.
+?- aux(3, 5, R).
+=> R = 5.
+?- aux(4, 4, R).
+=> R = 4.
+
+Clauza 1: daca H >= M, raman aici si Rez = H.
+Clauza 2: altfel, rezultatul e al doilea argument. M scris de doua ori inseamna:
+          al treilea argument trebuie sa fie egal cu al doilea.
+
+Daca H >= M e fals, Prolog nu ajunge la !, deci poate trece la clauza 2.
+Fara !, aux(7, 5, R) ar da R = 7, iar la ; si R = 5, care e gresit.
+
+========================================
+Pozitia cut-ului schimba rezultatul
+========================================
+
+numar(1).
+numar(2).
+numar(3).
+
+t1(X) :- numar(X), X > 1, !.
+t2(X) :- numar(X), !, X > 1.
+t3(X) :- numar(X), !, X > 0.
+
+?- t1(X).
+=> X = 2.
+?- t2(X).
+=> false.
+?- t3(X).
+=> X = 1.
+
+t1: X=1 esueaza la X>1 inainte de !, deci Prolog incearca X=2 si apoi taie.
+t2: X=1 trece de !, apoi X>1 esueaza. Nu se mai poate intoarce.
+t3: X=1 trece de !, iar X>0 reuseste.
+
+prima_culoare(X) :-
+    culoare(X),
+    !.
+
+?- prima_culoare(X).
+=> X = rosu.
+
+----------------------------------------
+Exemplul 1 din curs: 3 variante
+----------------------------------------
+
+p(1).  p(2).      q(3).  q(4).
+
+p(1).
+p(2).
+q(3).
+q(4).
+% V1
+r(X, Y) :- !, p(X), q(Y).
+?- r(X, Y).
+=> X = 1, Y = 3 ;
+   X = 1, Y = 4 ;
+   X = 2, Y = 3 ;
+   X = 2, Y = 4.
+
+p(1).
+p(2).
+q(3).
+q(4).
+% V2
+r(X, Y) :- p(X), !, q(Y).
+?- r(X, Y).
+=> X = 1, Y = 3 ;
+   X = 1, Y = 4.
+
+p(1).
+p(2).
+q(3).
+q(4).
+% V3
+r(X, Y) :- p(X), q(Y), !.
+?- r(X, Y).
+=> X = 1, Y = 3.
+
+Regula: tot ce e INAINTE de ! ramane blocat. Tot ce e DUPA ! genereaza normal.
+
+----------------------------------------
+Exemplul 2 din curs: cut inainte de conditie
+----------------------------------------
+
+Corect, suma numerelor pozitive:
+% p(L:list, S:integer)
+% (i, o) - determinist
+p([], 0).
+p([H|T], S) :-
+    H > 0,
+    !,
+    p(T, S1),
+    S is S1 + H.
+p([_|T], S) :- p(T, S).
+
+?- p([1,2,3,4], S).
+=> S = 10.
+?- p([1,-1,2,-2], S).
+=> S = 3.
+
+Cu ! mutat inainte de conditie:
+p([], 0).
+p([H|T], S) :-
+    !,
+    H > 0,
+    p(T, S1),
+    S is S1 + H.
+p([_|T], S) :- p(T, S).
+
+?- p([1,2,3,4], S).
+=> S = 10.
+?- p([1,-1,2,-2], S).
+=> false.
+
+La -1: ! a blocat clauza 3, iar H > 0 esueaza. Nu mai are alternativa.
+
+REGULA: CONDITIA MAI INTAI, APOI !.
+
+========================================
+Predicatul fail
+========================================
+
+fail esueaza mereu si forteaza backtracking-ul.
+Are acelasi efect ca un predicat imposibil, de exemplu 2 = 3.
+Dupa fail nu are rost sa mai scrii ceva, pentru ca nu se executa.
+
+predicat(a, b).
+predicat(c, d).
+predicat(e, f).
+
+toate :-
+    predicat(X, Y),
+    write(X), write(Y), nl,
+    fail.
+
+toate1 :-
+    predicat(X, Y),
+    write(X), write(Y), nl.
+
+?- predicat(X, Y).
+=> X = a, Y = b ;
+   X = c, Y = d ;
+   X = e, Y = f.
+?- toate.
+ab
+cd
+ef
+=> false.
+?- toate1.
+ab
+=> true ;
+cd
+=> true ;
+ef
+=> true.
+
+DE CE?
+1) predicat da (a,b), iar write afiseaza ab.
+2) fail esueaza. write nu are alte solutii, deci Prolog revine la predicat.
+3) Se repeta pentru (c,d) si (e,f).
+4) Nu mai sunt solutii, deci toate esueaza si se afiseaza false.
+
+ECHIVALENT:
+cat timp conditie executa corp      predicat :- conditie, corp, fail.
+
+write(X) afiseaza X.    nl afiseaza un rand nou.
+
+Exemplu din curs:
+q(1).
+q(2).
+q(3).
+q(4).
+p :- q(I), I < 3, write(I), nl, fail.
+?- p.
+1
+2
+=> false.
+
+q(1).
+q(2).
+q(3).
+q(4).
+p :- q(I), I < 3, write(I), nl.
+?- p.
+1
+=> true ;
+2
+=> true ;
+=> false.
+
+========================================
+Exemplu 2.1 - Concatenare
+========================================
+
+Daca L1 = [], rezultatul e L2.
+Altfel, capul rezultatului e capul lui L1, iar coada se obtine concatenand coada lui L1 cu L2.
+
+concatenare(l1...ln, b) = b                                daca l e vida
+                        = l1 + concatenare(l2...ln, b)     altfel
+
+% concatenare(L1:list, L2:list, L3:list)
+% (i, i, o) - determinist
+concatenare([], L, L).
+concatenare([H|L1], L2, [H|L3]) :-
+    concatenare(L1, L2, L3).
+
+?- concatenare([1,2], [3,4], L).
+=> L = [1,2,3,4].
+?- concatenare(L, [3,4], [1,2,3,4]).
+=> L = [1,2] ;
+   false.
+?- concatenare(L1, L2, [1,2,3]).
+=> L1 = [], L2 = [1,2,3] ;
+   L1 = [1], L2 = [2,3] ;
+   L1 = [1,2], L2 = [3] ;
+   L1 = [1,2,3], L2 = [] ;
+   false.
+
+(o, o, i) este nedeterminist. (i, i, o), (o, i, i) si (i, o, i) sunt deterministe.
+Clauza "daca L2 = [] atunci L3 = L1" e inutila.
+
+========================================
+Exemplu 2.2 - Submultimi
+========================================
+
+O submultime a lui [E|L] este:
+1) o submultime a lui L (nu il iau pe E)
+2) E + o submultime a lui L (il iau pe E)
+
+% subm(L:list, S:list)
+% (i, o) - nedeterminist
+subm([], []).
+subm([_|T], S) :- subm(T, S).
+subm([H|T], [H|S]) :- subm(T, S).
+
+% submultimi(L:list, LRez:list of lists)
+% (i, o) - determinist
+submultimi(L, LRez) :- findall(S, subm(L, S), LRez).
+
+?- subm([], S).
+=> S = [].
+?- subm([1,2], S).
+=> S = [] ;
+   S = [2] ;
+   S = [1] ;
+   S = [1,2].
+?- submultimi([1,2], L).
+=> L = [[],[2],[1],[1,2]].
+
+========================================
+Exemplu 2.3 - Submultimi cu suma para / impara
+========================================
+
+sP genereaza submultimile cu suma PARA.
+sI genereaza submultimile cu suma IMPARA.
+Predicatele se apeleaza reciproc (recursivitate indirecta).
+
+% sP(L:list of numbers, S:list of numbers)
+% (i, o) - nedeterminist
+sP([], []).
+sP([_|T], S) :- sP(T, S).
+sP([H|T], [H|S]) :-
+    H mod 2 =:= 0,
+    !,
+    sP(T, S).
+sP([H|T], [H|S]) :- sI(T, S).
+
+% sI(L:list of numbers, S:list of numbers)
+% (i, o) - nedeterminist
+sI([H], [H]) :- H mod 2 =\= 0, !.
+sI([_|T], S) :- sI(T, S).
+sI([H|T], [H|S]) :-
+    H mod 2 =:= 0,
+    !,
+    sI(T, S).
+sI([H|T], [H|S]) :- sP(T, S).
+
+?- sP([1,2,3], S).
+=> S = [] ;
+   S = [2] ;
+   S = [1,3] ;
+   S = [1,2,3].
+?- sI([1,2,3], S).
+=> S = [3] ;
+   S = [2,3] ;
+   S = [1] ;
+   S = [1,2] ;
+   false.
+
+Ideea: H par nu schimba paritatea sumei, iar H impar o schimba.
+Daca H e impar si vreau suma para, restul trebuie sa aiba suma impara.
+
+========================================
+Exemplu 2.4 - Pozitiile unui element (contor) si refactorizare
+========================================
+
+% det(L:list, E:element, LRez:list of numbers)
+% (i, i, o) - determinist
+det(L, E, LRez) :- det_aux(L, E, LRez, 1).
+
+% det_aux(L:list, E:element, LRez:list of numbers, P:integer)
+% (i, i, o, i) - determinist
+det_aux([], _, [], _).
+det_aux([E|T], E, [P|LRez], P) :-
+    !,
+    P1 is P + 1,
+    det_aux(T, E, LRez, P1).
+det_aux([_|T], E, LRez, P) :-
+    P1 is P + 1,
+    det_aux(T, E, LRez, P1).
+
+?- det([1,2,1,3,1,7,8], 1, L).
+=> L = [1,3,5].
+
+Clauzele 2 si 3 repeta aceleasi linii. Le poti comasa cu un predicat auxiliar:
+
+det(L, E, LRez) :- det_aux(L, E, LRez, 1).
+
+det_aux([], _, [], _).
+det_aux([H|T], E, LRez, P) :-
+    P1 is P + 1,
+    det_aux(T, E, L, P1),
+    prel(H, E, P, L, LRez).
+
+% prel(H:element, E:element, P:number, L:list, LRez:list of numbers)
+% (i, i, i, i, o) - determinist
+prel(E, E, P, L, [P|L]) :- !.
+prel(_, _, _, L, L).
+
+?- det([1,2,1,3,1,7,8], 1, L).
+=> L = [1,3,5].
+
+TIPAR CU CONTOR: un predicat de pornire + un predicat auxiliar cu argumentul P.
+
+========================================
+Exemplu 2.5 - Ce face codul?
+========================================
+
+% g(L:list, E:element, LRez:list)
+% (i, i, o) - nedeterminist
+g([H|_], E, [E,H]).
+g([_|T], E, P) :-
+    g(T, E, P).
+
+% f(L:list, LRez:list)
+% (i, o) - nedeterminist
+f([H|T], P) :-
+    g(T, H, P).
+f([_|T], P) :-
+    f(T, P).
+
+?- g([1,3,4], 2, P).
+=> P = [2,1] ;
+   P = [2,3] ;
+   P = [2,4] ;
+   false.
+?- f([1,2,3,4], P).
+=> P = [1,2] ;
+   P = [1,3] ;
+   P = [1,4] ;
+   P = [2,3] ;
+   P = [2,4] ;
+   P = [3,4] ;
+   false.
+?- g([1,2,3], E, [4,1]).
+=> E = 4 ;
+   false.
+
+g face perechi intre E si fiecare element din lista.
+f face toate perechile de elemente din lista.
+false apare pentru ca g([], ...) si f([], ...) nu au clauze care sa reuseasca.
+g functioneaza si in (i, o, i).
+
+========================================
+Cum controlezi numarul de solutii
+========================================
+
+Mai multe clauze fara cut => pot aparea mai multe solutii.
+Vrei una singura => pui ! sau conditii care se exclud.
+Vrei toate solutiile intr-o lista => folosesti findall.
+
+
+################################################################################
+CURS 5 - NEDETERMINISM. BACKTRACKING
+################################################################################
+
+Depanare: ?- trace.     ?- notrace.
+
+========================================
+Exemplu 3.1 - Combinari de K elemente
+========================================
+
+Pentru [E|L], luate cate K:
+1) daca K = 1, o combinare este [E]
+2) o combinare de K elemente din L (nu il iau pe E)
+3) E + o combinare de K-1 elemente din L (daca K > 1)
+
+% comb(L:list, K:integer, C:list)
+% (i, i, o) - nedeterminist
+comb([H|_], 1, [H]).
+comb([_|T], K, C) :-
+    comb(T, K, C).
+comb([H|T], K, [H|C]) :-
+    K > 1,
+    K1 is K - 1,
+    comb(T, K1, C).
+
+?- comb([1,2,3], 2, C).
+=> C = [2,3] ;
+   C = [1,2] ;
+   C = [1,3] ;
+   false.
+?- findall(C, comb([1,2,3], 2, C), L).
+=> L = [[2,3],[1,2],[1,3]].
+
+========================================
+Exemplu 3.2 - Inserare pe toate pozitiile
+========================================
+
+insereaza(e, l1 ... ln) = 1. e + (l1 ... ln)
+                          2. l1 + insereaza(e, l2 ... ln)
+
+% insereaza(E:element, L:list, LRez:list)
+% (i, i, o) - nedeterminist
+insereaza(E, L, [E|L]).                 % pun E in fata
+insereaza(E, [H|T], [H|Rez]) :-         % pastrez H si inserez in coada
+    insereaza(E, T, Rez).
+
+?- insereaza(1, [2,3], L).
+=> L = [1,2,3] ;
+   L = [2,1,3] ;
+   L = [2,3,1] ;
+   false.
+?- insereaza(E, L, [1,2,3]).
+=> E = 1, L = [2,3] ;
+   E = 2, L = [1,3] ;
+   E = 3, L = [1,2] ;
+   false.
+?- insereaza(1, L, [1,2,3]).
+=> L = [2,3] ;
+   false.
+?- insereaza(E, [1,3], [1,2,3]).
+=> E = 2 ;
+   false.
+
+Observatie: insereaza(E, L, [E|L]) accepta orice lista, chiar si [].
+[H|T] cere cel putin un element.
+
+========================================
+Exemplu 3.3 - Stergere de pe toate pozitiile
+========================================
+
+% elimin(E:element, LRez:list, L:list)
+% (i, o, i) - nedeterminist
+elimin(E, L, [E|L]).
+elimin(E, [A|L], [A|X]) :-
+    elimin(E, L, X).
+
+?- elimin(1, L, [1,2,1,3]).
+=> L = [2,1,3] ;
+   L = [1,2,3] ;
+   false.
+?- elimin(E, L, [1,2,3]).
+=> E = 1, L = [2,3] ;
+   E = 2, L = [1,3] ;
+   E = 3, L = [1,2] ;
+   false.
+?- elimin(1, [2,3], L).
+=> L = [1,2,3] ;
+   L = [2,1,3] ;
+   L = [2,3,1] ;
+   false.
+?- elimin(E, [1,3], [1,2,3]).
+=> E = 2 ;
+   false.
+
+Este ACELASI cod ca insereaza. Argumentele se citesc diferit in functie de flux.
+
+========================================
+Exemplu 3.4 - Permutari
+========================================
+
+Pentru [E|L]:
+1) iau o permutare L1 a lui L
+2) il pun pe E pe toate pozitiile din L1
+
+perm(l1 ... ln) = []                                 daca l e vida
+                = insereaza(l1, perm(l2 ... ln))     altfel
+
+% perm(L:list, LRez:list)
+% (i, o) - nedeterminist
+perm([], []).
+perm([E|T], P) :-
+    perm(T, L),
+    insereaza(E, L, P).      % (i, i, o)
+
+?- perm([1,2,3], P).
+=> P = [1,2,3] ;
+   P = [2,1,3] ;
+   P = [2,3,1] ;
+   P = [1,3,2] ;
+   P = [3,1,2] ;
+   P = [3,2,1] ;
+   false.
+
+Alternativele din curs pentru clauza 2:
+
+Cu elimin, (i, i, o):
+perm([], []).
+perm([E|T], P) :-
+    perm(T, L),
+    elimin(E, L, P).
+?- findall(P, perm([1,2,3], P), L).
+=> L = [[1,2,3],[2,1,3],[2,3,1],[1,3,2],[3,1,2],[3,2,1]].
+
+Cu elimin, (o, o, i):
+perm([], []).
+perm(L, [H|T]) :-
+    elimin(H, Z, L),
+    perm(Z, T).
+?- perm([1,2,3], P).
+=> P = [1,2,3] ;
+   P = [1,3,2] ;
+   P = [2,1,3] ;
+   P = [2,3,1] ;
+   P = [3,1,2] ;
+   P = [3,2,1] ;
+   false.
+
+Cu insereaza, (o, o, i):
+perm([], []).
+perm(L, [H|T]) :-
+    insereaza(H, Z, L),
+    perm(Z, T).
+?- findall(P, perm([1,2,3], P), L).
+=> L = [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]].
+
+Primele alternative pun capul pe toate pozitiile.
+Ultimele aleg pe rand ce element vine primul.
+
+========================================
+Tema din curs - Aranjamente
+========================================
+
+Un aranjament de K = o combinare de K, luata in toate ordinile (o permutare a ei).
+
+% aranj(L:list, K:integer, A:list)
+% (i, i, o) - nedeterminist
+aranj(L, K, A) :-
+    comb(L, K, C),
+    perm(C, A).
+
+?- aranj([1,2,3], 2, A).
+=> A = [2,3] ;
+   A = [3,2] ;
+   A = [1,2] ;
+   A = [2,1] ;
+   A = [1,3] ;
+   A = [3,1] ;
+   false.
+
+========================================
+BACKTRACKING - metoda
+========================================
+
+- se aplica problemelor cu mai multe solutii
+- genereaza toate solutiile
+- cautare in adancime in spatiul solutiilor
+- timp de executie exponential
+- metoda generala pentru problemele de satisfacere a constrangerilor (CSP)
+- Prolog e potrivit, pentru ca el insusi functioneaza prin backtracking
+
+Formalizare:
+solutia este o lista x1 x2 ... xn, cu xi din Di
+se construieste treptat, element cu element
+
+col                   lista in care colectez solutia
+conditii-finale(col)  col este solutie?
+conditii-continuare   col poate duce la o solutie?
+candidat e            element cu care incerc sa completez col
+
+Cazuri:
+1) daca col verifica conditiile finale, col este solutie
+2) altfel, adaug un candidat e astfel incat col + e sa verifice conditiile de continuare
+
+Modelul general:
+solutie(col) = 1. col                       daca conditii-finale(col)
+               2. solutie(col + e)          daca conditii-continuare(col + e),
+                                            e fiind un candidat posibil
+
+Daca generarea lui e este NEDETERMINISTA, se obtin toate solutiile.
+Unele probleme nu au conditii finale.
+
+SCHEMA IN PROLOG:
+
+candidat(E, [E|_]).
+candidat(E, [_|T]) :- candidat(E, T).
+
+rezolva(L, Rez) :-
+    candidat(E, L),
+    rezolva_aux(L, Rez, [E]).
+
+rezolva_aux(_, Col, Col) :- conditii_finale(Col), !.
+rezolva_aux(L, Rez, Col) :-
+    candidat(E, L),
+    conditii_continuare(E, Col),
+    rezolva_aux(L, Rez, [E|Col]).
+
+Lasa conditiile de continuare INAINTE de apelul recursiv. Aici se taie ramurile inutile.
+
+========================================
+Exemplu 1.1 - Combinari cu suma data (3 variante)
+========================================
+
+Combinari de K elemente cu suma S, din numere naturale nenule.
+
+VARIANTA 1: direct recursiv
+1) daca K = 1 si H = S, combinarea e [H]
+2) o combinare de K cu suma S din L
+3) H + o combinare de K-1 cu suma S-H din L (daca K > 1 si S-H > 0)
+
+% combSuma(L:list, K:integer, S:integer, C:list)
+% (i, i, i, o) - nedeterminist
+combSuma([H|_], 1, H, [H]).
+combSuma([_|T], K, S, C) :-
+    combSuma(T, K, S, C).
+combSuma([H|T], K, S, [H|C]) :-
+    K > 1,
+    S1 is S - H,
+    S1 > 0,
+    K1 is K - 1,
+    combSuma(T, K1, S1, C).
+
+% toateCombSuma(L:list, K:integer, S:integer, LC:list of lists)
+% (i, i, i, o) - determinist
+toateCombSuma(L, K, S, LC) :-
+    findall(C, combSuma(L, K, S, C), LC).
+
+?- combSuma([3,2,7,5,1,6], 3, 9, C).
+=> C = [2,1,6] ;
+   C = [3,5,1] ;
+   false.
+?- toateCombSuma([3,2,7,5,1,6], 3, 9, LC).
+=> LC = [[2,1,6],[3,5,1]].
+
+VARIANTA 2: backtracking cu candidat
+col porneste cu un candidat, iar fiecare element nou e mai mic decat ultimul pus.
+Asa nu obtin aceeasi combinare in alta ordine.
+
+% candidat(E:element, L:list)
+% (o, i) - nedeterminist
+candidat(E, [E|_]).
+candidat(E, [_|T]) :-
+    candidat(E, T).
+
+% combSuma(L:list, K:integer, S:integer, C:list)
+% (i, i, i, o) - nedeterminist
+combSuma(L, K, S, C) :-
+    candidat(E, L),
+    E =< S,
+    combaux(L, K, S, C, 1, E, [E]).
+
+% combaux(L:list, K:integer, S:integer, C:list, Lg:integer, Sum:integer, Col:list)
+% (i, i, i, o, i, i, i) - nedeterminist
+combaux(_, K, S, C, K, S, C) :- !.
+combaux(L, K, S, C, Lg, Sum, [H|T]) :-
+    Lg < K,
+    candidat(E, L),
+    E < H,
+    Sum1 is Sum + E,
+    Sum1 =< S,
+    Lg1 is Lg + 1,
+    combaux(L, K, S, C, Lg1, Sum1, [E|[H|T]]).
+
+?- combSuma([3,2,7,5,1,6], 3, 9, C).
+=> C = [1,3,5] ;
+   C = [1,2,6] ;
+   false.
+
+Clauza 1 inseamna: lungimea Lg a ajuns K si suma Sum a ajuns S, deci Col este rezultatul.
+
+Refactorizare din curs: conditiile intr-un predicat auxiliar.
+candidat(E, [E|_]).
+candidat(E, [_|T]) :- candidat(E, T).
+
+combSuma(L, K, S, C) :-
+    candidat(E, L),
+    E =< S,
+    combaux(L, K, S, C, 1, E, [E]).
+
+combaux(_, K, S, C, K, S, C) :- !.
+combaux(L, K, S, C, Lg, Sum, [H|T]) :-
+    conditie(L, K, S, Lg, Sum, H, E),
+    Lg1 is Lg + 1,
+    Sum1 is Sum + E,
+    combaux(L, K, S, C, Lg1, Sum1, [E|[H|T]]).
+
+% conditie(L:list, K:integer, S:integer, Lg:integer, Sum:integer, H:integer, E:integer)
+% (i, i, i, i, i, i, o) - nedeterminist
+conditie(L, K, S, Lg, Sum, H, E) :-
+    Lg < K,
+    candidat(E, L),
+    E < H,
+    Sum1 is Sum + E,
+    Sum1 =< S.
+
+?- combSuma([3,2,7,5,1,6], 3, 9, C).
+=> C = [1,3,5] ;
+   C = [1,2,6] ;
+   false.
+
+VARIANTA 3: genereaza si testeaza (brute force), cu comb si suma
+combSuma(L, K, S, C) :-
+    comb(L, K, C),
+    suma(C, S).
+
+?- combSuma([3,2,7,5,1,6], 3, 9, C).
+=> C = [2,1,6] ;
+   C = [3,5,1] ;
+   false.
+
+NOTA DIN CURS: ACEASTA VARIANTA NU E ACCEPTATA.
+Genereaza toate combinarile si abia apoi verifica. Conditiile trebuie puse in timpul generarii.
+
+========================================
+Exemplu 1.2 - Submultimi strict crescatoare, cel putin 2 elemente
+========================================
+
+Cursul da doar enuntul. Solutie, cu candidat(E, L) de la Exemplul 1.1, Varianta 2:
+- pun elemente noi in fata lui col, fiecare mai mic decat cel din fata
+- col are cel putin 2 elemente: este solutie, DAR pot continua
+- de aceea prima clauza nu are cut
+
+% submCresc(L:list, S:list)
+% (i, o) - nedeterminist
+submCresc(L, S) :-
+    candidat(E, L),
+    submAux(L, S, [E], 1).
+
+% submAux(L:list, S:list, Col:list, Lg:integer)
+% (i, o, i, i) - nedeterminist
+submAux(_, Col, Col, Lg) :- Lg >= 2.
+submAux(L, S, [H|T], Lg) :-
+    candidat(E, L),
+    E < H,
+    Lg1 is Lg + 1,
+    submAux(L, S, [E,H|T], Lg1).
+
+?- submCresc([2,1,3], S).
+=> S = [1,2] ;
+   S = [2,3] ;
+   S = [1,2,3] ;
+   S = [1,3] ;
+   false.
+
+Ordinea solutiilor poate fi alta decat in curs. Conteaza sa fie aceleasi solutii.
+
+========================================
+Exemplu 1.3 - Submultimi de suma para formate din numere impare
+========================================
+
+Cursul da doar enuntul. Folosesc tot candidat(E, L) de la Exemplul 1.1, Varianta 2.
+Candidatul trebuie sa fie impar. Solutiile au cel putin un element.
+
+% submSP(L:list, S:list)
+% (i, o) - nedeterminist
+submSP(L, S) :-
+    candidat(E, L),
+    E mod 2 =\= 0,
+    spAux(L, S, [E], E).
+
+% spAux(L:list, S:list, Col:list, Sum:integer)
+% (i, o, i, i) - nedeterminist
+spAux(_, Col, Col, Sum) :- Sum mod 2 =:= 0.
+spAux(L, S, [H|T], Sum) :-
+    candidat(E, L),
+    E mod 2 =\= 0,
+    E < H,
+    Sum1 is Sum + E,
+    spAux(L, S, [E,H|T], Sum1).
+
+?- submSP([1,2,3,4,5], S).
+=> S = [1,3] ;
+   S = [1,5] ;
+   S = [3,5] ;
+   false.
+
+========================================
+Exemplu 1.4 - Permutari cu diferenta cel putin V intre vecini
+========================================
+
+Se dau n > 2 si v nenul.
+Permutarile lui 1..n in care oricare doua elemente consecutive au |a - b| >= v.
+
+% candidat(N:integer, I:integer)  - genereaza N, N-1, ..., 1
+% (i, o) - nedeterminist
+candidat(N, N).
+candidat(N, I) :-
+    N > 1,
+    N1 is N - 1,
+    candidat(N1, I).
+
+% apare(E:integer, L:list)
+% (i, i) - determinist
+apare(E, [E|_]) :- !.
+apare(E, [_|T]) :- apare(E, T).
+
+% permutari(N:integer, V:integer, L:list)
+% (i, i, o) - nedeterminist
+permutari(N, V, L) :-
+    candidat(N, I),
+    permutari_aux(N, V, L, 1, [I]).
+
+% permutari_aux(N:integer, V:integer, L:list, Lg:integer, Col:list)
+% (i, i, o, i, i) - nedeterminist
+permutari_aux(N, _, Col, N, Col) :- !.
+permutari_aux(N, V, L, Lg, [H|T]) :-
+    candidat(N, I),
+    abs(H - I) >= V,
+    \+ apare(I, [H|T]),
+    Lg1 is Lg + 1,
+    permutari_aux(N, V, L, Lg1, [I|[H|T]]).
+
+?- candidat(4, I).
+=> I = 4 ;
+   I = 3 ;
+   I = 2 ;
+   I = 1 ;
+   false.
+?- permutari(4, 2, P).
+=> P = [2,4,1,3] ;
+   P = [3,1,4,2] ;
+   false.
+
+Conditia finala: Lg = N.
+Conditiile de continuare: diferenta fata de ultimul element si elementul sa fie nou.
+
+========================================
+Exemplu 1.5 - N ca suma de elemente din lista
+========================================
+
+% candidat(L:list, E:integer)
+% (i, o) - nedeterminist
+candidat([E|_], E).
+candidat([_|T], E) :- candidat(T, E).
+
+% solutie(L:list, N:integer, Rez:list)
+% (i, i, o) - nedeterminist
+solutie(L, N, Rez) :-
+    candidat(L, E),
+    E =< N,
+    solutie_aux(L, N, Rez, [E], E).
+
+% solutie_aux(L:list, N:integer, Rez:list, Col:list, S:integer)
+% (i, i, o, i, i) - nedeterminist
+% Col colecteaza solutia, S este suma elementelor din Col
+solutie_aux(_, N, Rez, Rez, N) :- !.
+solutie_aux(L, N, Rez, [H|Col], S) :-
+    candidat(L, E),
+    E < H,
+    S1 is S + E,
+    S1 =< N,
+    solutie_aux(L, N, Rez, [E|[H|Col]], S1).
+
+?- solutie([1,2,3,4,5], 6, R).
+=> R = [1,2,3] ;
+   R = [2,4] ;
+   R = [1,5] ;
+   false.
+
+========================================
+Exemplu 1.6 - Problema celor 3 case
+========================================
+
+1. Englezul locuieste in prima casa din stanga.
+2. In casa imediat la dreapta celei cu lupul se fumeaza Lucky Strike.
+3. Spaniolul fumeaza Kent.
+4. Rusul are cal.
+Cine fumeaza LM? Al cui este cainele?
+
+Solutia = 3 liste: nationalitati, animale, tigari. Pozitia din lista = casa.
+
+% rezolva(N:list, A:list, T:list)
+% (o, o, o) - nedeterminist
+rezolva(N, A, T) :-
+    candidati(N, A, T),
+    restrictii(N, A, T).
+
+% candidati(N:list, A:list, T:list)
+% (o, o, o) - nedeterminist
+candidati(N, A, T) :-
+    perm([eng, spa, rus], N),
+    perm([caine, lup, cal], A),
+    perm([lm, kent, ls], T).
+
+% restrictii(N:list, A:list, T:list)
+% (i, i, i) - determinist
+restrictii(N, A, T) :-
+    aux(N, A, T, eng, _, _, 1),
+    aux(N, A, T, _, lup, _, Nr),
+    dreapta(Nr, M),
+    aux(N, A, T, _, _, ls, M),
+    aux(N, A, T, spa, _, kent, _),
+    aux(N, A, T, rus, cal, _, _).
+
+% dreapta(I:integer, J:integer)
+% (i, o) - determinist
+dreapta(I, J) :- J is I + 1.
+
+% aux(N, A, T, Nat, Anim, Tig, Poz) - casa de pe pozitia Poz
+% (i, i, i, o, o, o, o) - nedeterminist
+aux([N1,_,_], [A1,_,_], [T1,_,_], N1, A1, T1, 1).
+aux([_,N2,_], [_,A2,_], [_,T2,_], N2, A2, T2, 2).
+aux([_,_,N3], [_,_,A3], [_,_,T3], N3, A3, T3, 3).
+
+% insereaza(E:element, L:list, R:list)
+% (i, i, o) - nedeterminist
+insereaza(E, L, [E|L]).
+insereaza(E, [H|L], [H|T]) :- insereaza(E, L, T).
+
+% perm(L:list, R:list)
+% (i, o) - nedeterminist
+perm([], []).
+perm([H|T], L) :- perm(T, P), insereaza(H, P, L).
+
+?- rezolva(N, A, T).
+=> N = [eng,spa,rus], A = [caine,lup,cal], T = [lm,kent,ls] ;
+   N = [eng,rus,spa], A = [lup,cal,caine], T = [lm,ls,kent] ;
+   false.
+
+Doua solutii:
+I.  englez-caine-LM, spaniol-lup-Kent, rus-cal-LS
+II. englez-lup-LM, rus-cal-LS, spaniol-caine-Kent
+In ambele, englezul fumeaza LM. Cainele e al englezului in I si al spaniolului in II.
+
+Tiparul: CANDIDATI + RESTRICTII. Candidati genereaza, restrictii verifica.
+
+========================================
+Problema celor 5 case (din curs, fara rezolvare)
+========================================
+
+Cele 14 indicii sunt in curs: Cine are zebra? Cine bea apa?
+
+Cu 5 liste de permutari, schema anterioara ar genera 120^5 candidati. E prea mult.
+Lucrez cu o singura lista de case si pun fiecare indiciu pe rand.
+Valorile necunoscute raman variabile libere, iar indiciile le leaga treptat.
+
+% in_lista(E:element, L:list)
+% nedeterminist
+in_lista(E, [E|_]).
+in_lista(E, [_|T]) :- in_lista(E, T).
+
+% la_dreapta(D, S, L): D e imediat la dreapta lui S
+la_dreapta(D, S, [S,D|_]).
+la_dreapta(D, S, [_|T]) :- la_dreapta(D, S, T).
+
+% langa(A, B, L): A si B sunt case vecine
+langa(A, B, L) :- la_dreapta(A, B, L).
+langa(A, B, L) :- la_dreapta(B, A, L).
+
+% casa(Nationalitate, Profesie, Animal, Bautura, Culoare)
+% zebra(Z:atom, Apa:atom)
+% (o, o) - nedeterminist
+zebra(Z, Apa) :-
+    Case = [casa(norvegian,_,_,_,_), _, casa(_,_,_,lapte,_), _, _],       % 3, 8
+    in_lista(casa(englez,_,_,_,rosu), Case),                              % 1
+    in_lista(casa(spaniol,_,caine,_,_), Case),                            % 2
+    in_lista(casa(japonez,pictor,_,_,_), Case),                           % 4
+    la_dreapta(casa(_,_,_,_,verde), casa(_,_,_,_,alb), Case),             % 5
+    in_lista(casa(italian,_,_,ceai,_), Case),                             % 6
+    langa(casa(_,_,vulpe,_,_), casa(_,doctor,_,_,_), Case),               % 7
+    langa(casa(_,_,cal,_,_), casa(_,diplomat,_,_,_), Case),               % 9
+    in_lista(casa(_,violonist,_,suc,_), Case),                            % 10
+    langa(casa(norvegian,_,_,_,_), casa(_,_,_,_,albastru), Case),         % 11
+    in_lista(casa(_,sculptor,melci,_,_), Case),                           % 12
+    in_lista(casa(_,_,_,cafea,verde), Case),                              % 13
+    in_lista(casa(_,diplomat,_,_,galben), Case),                          % 14
+    in_lista(casa(Z,_,zebra,_,_), Case),
+    in_lista(casa(Apa,_,_,apa,_), Case).
+
+?- zebra(Z, Apa).
+=> Z = japonez,
+   Apa = norvegian ;
+   false.
+
+========================================
+Exemplu 1.7 - Problema celor N dame
+========================================
+
+N dame pe o tabla NxN, fara sa se atace.
+Pun cate o dama pe fiecare linie, de la linia N la linia 1.
+O dama = [Linie, Coloana].
+
+% dama(N:integer, Rez:list of lists)
+% (i, o) - nedeterminist
+dama(N, Rez) :-
+    candidat(E, N),
+    dama_aux(N, Rez, [[N, E]], N),
+    tipar(N, Rez).
+
+% candidat(E:integer, I:integer)
+% (o, i) - nedeterminist
+candidat(N, N).
+candidat(E, I) :-
+    I > 1,
+    I1 is I - 1,
+    candidat(E, I1).
+
+% dama_aux(N:integer, Rez:list, C:list, Lin:integer)
+% (i, o, i, i) - nedeterminist
+dama_aux(_, Rez, Rez, 1) :- !.
+dama_aux(N, Rez, C, Lin) :-
+    candidat(Col1, N),
+    Lin1 is Lin - 1,
+    valid(Lin1, Col1, C),
+    dama_aux(N, Rez, [[Lin1, Col1]|C], Lin1).
+
+% valid(Lin:integer, Col:integer, L:list)
+% (i, i, i) - determinist
+valid(_, _, []).
+valid(Lin, Col, [[Lin1, Col1]|T]) :-
+    Col =\= Col1,                  % nu pe aceeasi coloana
+    DLin is Col - Col1,
+    DCol is Lin - Lin1,
+    abs(DLin) =\= abs(DCol),       % nu pe aceeasi diagonala
+    valid(Lin, Col, T).
+
+% tipar(N:integer, L:list)
+% (i, i) - determinist
+tipar(_, []) :- nl.
+tipar(N, [[_, Col]|T]) :-
+    tipLinie(N, Col),
+    tipar(N, T).
+
+% caracter(Col:integer, C:char)
+% (i, o) - determinist
+caracter(1, '*') :- !.
+caracter(_, '-').
+
+% tipLinie(N:integer, Col:integer)
+% (i, i) - determinist
+tipLinie(0, _) :- nl, !.
+tipLinie(N, Col) :-
+    caracter(Col, C),
+    write(C),
+    N1 is N - 1,
+    Col1 is Col - 1,
+    tipLinie(N1, Col1).
+
+?- dama(4, R).
+-*--
+---*
+*---
+--*-
+
+=> R = [[1,2],[2,4],[3,1],[4,3]] ;
+--*-
+*---
+---*
+-*--
+
+=> R = [[1,3],[2,1],[3,4],[4,2]] ;
+   false.
+
+Doua dame sunt pe aceeasi diagonala daca |diferenta coloanelor| = |diferenta liniilor|.
+Liniile difera mereu, pentru ca pun cate o dama pe fiecare linie.
+
+========================================
+Cum recunosti schema de backtracking
+========================================
+
+Cere "toate solutiile" cu conditii intre elemente?
+1) candidat genereaza elementele posibile
+2) col = lista construita, Lg sau Sum = date despre col, transmise ca argumente
+3) clauza de oprire: col e solutie
+4) clauza de continuare: candidat, conditii, apel recursiv cu [E|Col]
+5) E < H daca ordinea nu conteaza, ca sa nu obtii aceeasi multime de mai multe ori
+6) \+ apare(E, Col) daca elementele nu au voie sa se repete
+7) findall daca vrei solutiile intr-o lista
+
+
+################################################################################
+CURS 6 - APELURI REPETATE. OBIECTE COMPUSE. RECURSIVITATE DE COADA
+################################################################################
+
+========================================
+1. Evitarea apelurilor recursive repetate
+========================================
+
+Exemplu 1.1 - GRESIT: minim(T, M) poate fi apelat in clauza 2 si din nou in clauza 3.
+
+% minim(L:list of integer, M:integer)
+% (i, o) - determinist
+minim([A], A).
+minim([H|T], Rez) :-
+    minim(T, M),
+    H =< M, !, Rez = H.
+minim([_|T], M) :-
+    minim(T, M).
+
+?- minim([3,1,2], M).
+=> M = 1.
+
+DE CE E RAU?
+Daca H =< M esueaza, Prolog intra in clauza 3 si calculeaza din nou minimul cozii.
+Pe o lista descrescatoare, fiecare nivel se dubleaza, deci timpul e exponential.
+
+Solutia 1 (GENERALA): predicat auxiliar. Merge fara sa intelegi semantica codului.
+Ce era dupa apel trece in aux, iar apelul recursiv ramane o singura data.
+
+minim([A], A).
+minim([H|T], Rez) :-
+    minim(T, M),
+    aux(H, M, Rez).
+
+% aux(H:integer, M:integer, Rez:integer)
+% (i, i, o) - determinist
+aux(H, M, Rez) :-
+    H =< M, !, Rez = H.
+aux(_, M, M).
+
+?- minim([3,1,2], M).
+=> M = 1 ;
+   false.
+
+Solutia 2 (SPECIFICA):
+minim([A], A).
+minim([H|T], M) :-
+    minim(T, M),
+    H > M, !.
+minim([H|_], H).
+
+?- minim([3,1,2], M).
+=> M = 1.
+
+Citesti asa: daca minimul cozii e mai mic decat H, el este raspunsul. Altfel, raspunsul e H.
+
+DE CE [] NU E CAZ DE BAZA LA MINIM SI MAXIM?
+Lista vida nu are minim. Cu minim([], 0)., valoarea 0 ar intra in comparatii si ar da
+rezultate gresite. De aceea pornesc de la [A].
+minim([], M) da false, si asa si trebuie.
+
+DE CE APARE ; false LA SOLUTIA 1?
+Lista [5] se potriveste si cu [A], si cu [H|T] (H = 5, T = []).
+La ; Prolog incearca minim([], M), care esueaza.
+
+Exemplu 1.2 - Fara sa redefinesti clauzele:
+% f(L:list of numbers, E:number)
+% (i, o) - determinist
+f([E], E).
+f([H|T], Y) :-
+    f(T, X),
+    aux(H, X, Y).
+
+% aux(H:integer, X:integer, Y:integer)
+% (i, i, o) - determinist
+aux(H, X, Y) :-
+    H >= X,
+    !,
+    Y = H.
+aux(_, X, X).
+
+?- f([3,7,5], R).
+=> R = 7 ;
+   false.
+
+Originalul avea f(T, X) in doua clauze. Aceasta e varianta corecta. f calculeaza maximul.
+
+Exemplu 1.3:
+Original, cu apel repetat:
+f(1, 1) :- !.
+f(2, 2) :- !.
+f(K, X) :- K1 is K-1, f(K1, Y), Y > 1, !, K2 is K-2, X = K2.
+f(K, X) :- K1 is K-1, f(K1, X).
+
+Corect:
+% f(K:number, X:number)
+% (i, o) - determinist
+f(1, 1) :- !.
+f(2, 2) :- !.
+f(K, X) :-
+    K1 is K - 1,
+    f(K1, Y),
+    aux(K, Y, X).
+
+% aux(K:integer, Y:integer, X:integer)
+% (i, i, o) - determinist
+aux(K, Y, X) :-
+    Y > 1,
+    !,
+    K2 is K - 2,
+    X = K2.
+aux(_, Y, Y).
+
+?- f(3, X).
+=> X = 1.
+?- f(4, X).
+=> X = 1.
+?- f(5, X).
+=> X = 1.
+
+Observa: in aux primesc K, pentru ca aux are nevoie de el.
+
+RETETA:
+1) apelul recursiv ramane in clauza principala
+2) tot ce era dupa apel, cu conditia, trece in aux
+3) clauza "altfel" devine a doua clauza din aux
+4) aux primeste ca argumente toate variabilele de care are nevoie
+
+========================================
+2. Obiecte simple si obiecte compuse
+========================================
+
+OBIECT SIMPLU: variabila sau constanta (caracter, numar, atom).
+
+Variabilele sunt LOCALE clauzei.
+
+OBIECT COMPUS: mai multe informatii tratate ca un singur element.
+data(2, "februarie", 1998)
+
+        data
+      /  |   \
+     2 februarie 1998
+
+data este FUNCTORUL. Are 3 argumente.
+Functorul NU e functie: nu calculeaza, doar tine argumentele laolalta.
+Seamana cu un fapt, dar aici e o simpla valoare.
+
+Argumentele pot fi si ele compuse:
+nastere(persoana("Ioan", "Popescu"), data(2, "februarie", 1918))
+
+Unificare:
+?- X = data(2, feb, 1998).
+=> X = data(2,feb,1998).
+?- data(2, feb, 1998) = data(Zi, Lu, An).
+=> Zi = 2,
+   Lu = feb,
+   An = 1998.
+?- data(2, feb, 1998) = data(Zi, Lu).
+=> false.
+?- data(2, feb, 1998) = zi(Zi, Lu, An).
+=> false.
+
+Domeniu cu alternative (doar in comentarii):
+% domeniu = alternativa1(dom, dom, ...); alternativa2(dom, dom, ...); ...
+
+Functorii pot marca tipul argumentelor:
+% element = i(integer); r(real); s(string)
+
+========================================
+2.1 Liste eterogene cu functori
+========================================
+
+Se da o lista de numere intregi si simboluri. Se cere suma numerelor intregi pare.
+
+% element = i(integer); s(symbol)
+% suma(L:list of element, S:number)
+% (i, o) - determinist
+suma([], 0).
+suma([i(H)|T], S) :-
+    H mod 2 =:= 0,
+    !,
+    suma(T, S1),
+    S is S1 + H.
+suma([_|T], S) :- suma(T, S).
+
+?- suma([i(1),s(a),i(2)], S).
+=> S = 2.
+?- suma([s(a),s(b),i(1)], S).
+=> S = 0.
+
+Atentie la o clauza de forma suma([i(_)|T], S) :- suma(T, S). Ultima clauza acopera deja
+acest caz, deci ai avea cod inutil si alternative in plus daca nu ai cut.
+
+========================================
+2.2 Arbori binari
+========================================
+
+% arbore = arb(integer, arbore, arbore); nil
+nil este arborele vid.
+
+      A
+     / \
+    B   C
+   /     \
+  D       E
+
+arb(a, arb(b, arb(d, nil, nil), nil),
+       arb(c, nil, arb(e, nil, nil)))
+
+Sortare folosind un arbore binar de cautare (ABC):
+1) construiesc ABC cu elementele listei
+2) parcurg in INORDINE: stanga, radacina, dreapta
+
+% inserare(E:integer, A:arbore, R:arbore)
+% (i, i, o) - determinist
+inserare(E, nil, arb(E, nil, nil)).
+inserare(E, arb(R, S, D), arb(R, SNou, D)) :-
+    E =< R,
+    !,
+    inserare(E, S, SNou).
+inserare(E, arb(R, S, D), arb(R, S, DNou)) :-
+    inserare(E, D, DNou).
+
+% inordine(A:arbore)
+% (i) - determinist
+inordine(nil).
+inordine(arb(R, S, D)) :-
+    inordine(S),
+    write(R),
+    nl,
+    inordine(D).
+
+% creeazaArb(L:list, A:arbore)
+% (i, o) - determinist
+creeazaArb([], nil).
+creeazaArb([H|T], Arb) :-
+    creeazaArb(T, Arb1),
+    inserare(H, Arb1, Arb).
+
+% sortare(L:list)
+% (i) - determinist
+sortare(L) :-
+    creeazaArb(L, Arb),
+    inordine(Arb).
+
+?- inserare(5, nil, A).
+=> A = arb(5,nil,nil) ;
+   false.
+?- creeazaArb([1,3], A).
+=> A = arb(3,arb(1,nil,nil),nil) ;
+   false.
+?- sortare([3,1,2,1]).
+1
+1
+2
+3
+=> true ;
+   false.
+
+Arborele e ca o lista: nil e cazul de baza, iar arb(R, S, D) e cazul recursiv.
+
+========================================
+3. Recursivitate de coada (tail recursion)
+========================================
+
+PROBLEMA: fiecare apel recursiv consuma memorie (un cadru de stiva).
+
+CAZ SPECIAL: daca apelul recursiv e ultimul lucru din clauza, cadrul curent nu mai e necesar.
+
+DOUA CONDITII:
+1) apelul recursiv e ULTIMUL subgoal din clauza
+2) nu exista puncte de backtracking mai sus in clauza
+   (subgoal-urile de deasupra sunt deterministe si nu raman clauze neincercate)
+
+Exemplu corect (nu se opreste niciodata si nu consuma memorie):
+tip(N) :-
+    write(N),
+    nl,
+    Nou is N + 1,
+    tip(Nou).
+
+CUM SE PIERDE:
+
+1) Apelul nu e ultimul:
+tip(N) :-
+    write(N), nl,
+    Nou is N + 1,
+    tip(Nou),
+    nl.
+
+2) A ramas o clauza neincercata:
+tip(N) :-
+    write(N), nl,
+    Nou is N + 1,
+    tip(Nou).
+tip(N) :-
+    N < 0,
+    write('N este negativ.').
+
+3) A ramas o alternativa intr-un predicat apelat:
+tip(N) :-
+    write(N), nl,
+    Nou is N + 1,
+    verif(Nou),
+    tip(Nou).
+verif(Z) :- Z >= 0.
+verif(Z) :- Z < 0.
+
+CUM O PASTREZI: cu cut.
+
+Pentru situatia 2:
+tip(N) :-
+    N >= 0,
+    !,
+    write(N), nl,
+    Nou is N + 1,
+    tip(Nou).
+tip(N) :-
+    N < 0,
+    write("N este negativ.").
+
+Pentru situatia 3:
+tip(N) :-
+    write(N), nl,
+    Nou is N + 1,
+    verif(Nou),
+    !,
+    tip(Nou).
+verif(Z) :- Z >= 0.
+verif(Z) :- Z < 0.
+
+Exemple de recursivitate de coada din curs: fact_aux (Curs 3), invers_aux (Curs 3).
+Nu este de coada, de exemplu:
+suma([X|T], S) :- suma(T, S1), S is S1 + X.        dupa apel mai urmeaza un calcul
+
+Lungimea cu colectoare, de coada:
+% lungime(L:list, N:integer)
+% (i, o) - determinist
+lungime(L, N) :- lg_aux(L, 0, N).
+
+% lg_aux(L:list, Col:integer, N:integer)
+% (i, i, o) - determinist
+lg_aux([], Col, Col).
+lg_aux([_|T], Col, N) :-
+    Col1 is Col + 1,
+    lg_aux(T, Col1, N).
+
+?- lungime([a,b,c], N).
+=> N = 3.
+
+
+################################################################################
+FINAL
+################################################################################
+
+========================================
+Schelete de memorat
+========================================
+
+1) IF / ELSE
+pred(X, Rez) :- conditie(X), !, Rez = ...
+pred(X, Rez) :- Rez = ...
+
+2) PASTREZ SAU SAR PESTE UN ELEMENT
+pred([], []).
+pred([H|T], [H|R]) :- conditie(H), !, pred(T, R).
+pred([_|T], R) :- pred(T, R).
+
+3) CONTOR DE POZITIE
+pred(L, R) :- aux(L, 1, R).
+aux([], _, []).
+aux([H|T], P, R) :- ..., P1 is P + 1, aux(T, P1, ...).
+
+4) COLECTOARE
+pred(L, R) :- aux(L, [], R).
+aux([], Col, Col).
+aux([H|T], Col, R) :- aux(T, [H|Col], R).
+Atentie: asa colectoarea iese inversata fata de ordinea din lista.
+
+5) MINIM / MAXIM, FARA APEL REPETAT
+minim([A], A).
+minim([H|T], R) :- minim(T, M), aux(H, M, R).
+aux(H, M, R) :- H =< M, !, R = H.
+aux(_, M, M).
+
+6) TOATE SOLUTIILE
+pred(L, X) :- ...         doua clauze fara cut => nedeterminist
+toate(L, R) :- findall(X, pred(L, X), R).
+
+7) LISTA ETEROGENA
+prel([], []).
+prel([H|T], [R1|R]) :- is_list(H), !, simplu(H, R1), prel(T, R).
+prel([H|T], [H|R]) :- prel(T, R).
+
+8) BACKTRACKING
+rez(L, R) :- candidat(E, L), aux(L, R, [E]).
+aux(_, Col, Col) :- conditii_finale(Col), !.
+aux(L, R, [H|T]) :- candidat(E, L), conditii_continuare(E, H), aux(L, R, [E,H|T]).
+
+========================================
+Greseli gasite in cursuri (nu le copia)
+========================================
+
+Curs 2: "programul este citit de sus in jos, de la dreapta la stanga".
+        Subgoal-urile se executa de la STANGA la DREAPTA, altfel N > 0, N1 is N-1 nu ar merge.
+Curs 2: [] este numit atom, dar in SWI-Prolog actual atom([]) este false.
+Curs 3: perechi([5,4,2], L) da false, dar toatePerechi([5,4,2], L) da L = [].
+Curs 4, 5, 6: "write (I)", "suma (", "permutari_aux (": fara spatiu inainte de paranteza.
+Curs 5: alternativa perm cu elimin se termina cu virgula. Trebuie punct.
+Curs 5, Ex. 1.1: la Varianta 1 scrie "avand suma H". Trebuie "avand suma S".
+Curs 5, Ex. 1.1: toateCombSuma e cu K = 2, dar rezultatul afisat are K = 3.
+Curs 5, Ex. 1.1: apare si comb_aux, si combaux. Numele din cod e combaux.
+Curs 6, 2.1: prima clauza recursiva are capul sumalist, dar trebuie suma.
+Curs 6, 3: Nou = N + 1 nu calculeaza. Trebuie Nou is N + 1.
+
+Daca profesorul a spus altceva la curs, ramane valabil ce a spus el.
+
+========================================
+Verificare inainte sa predai
+========================================
+
+[ ] Fiecare clauza se termina cu punct?
+[ ] Listele au [ ]?
+[ ] is apare doar la numere, iar = la liste?
+[ ] Am scris =< si >= (nu <= si =>)?
+[ ] Am scris mod (nu %)?
+[ ] Calculez in variabila noua: P1 is P + 1?
+[ ] Conditia este INAINTE de !?
+[ ] Apelez predicatele separat, fara R = pred(...)?
+[ ] Numele variabilelor sunt aceleasi in toata clauza?
+[ ] Am specificarea si modelul de flux deasupra fiecarui predicat?
+[ ] Nu am facut acelasi apel recursiv in doua clauze?
+[ ] Am verificat lista vida si o lista cu un element?
+[ ] Am verificat cazul in care elementul cautat nu exista?
+[ ] La backtracking: conditiile sunt in timpul generarii, nu doar la sfarsit?

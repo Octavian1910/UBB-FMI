@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="ro" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetC Arena — Antrenor TCP & UDP în C</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            terminal: {
+              bg: '#0b0f17',
+              card: '#111827',
+              elevated: '#1a2333',
+              border: '#263248',
+              accent: '#10b981',
+              cyan: '#06b6d4',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+              purple: '#8b5cf6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0f17;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+    .code-font {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom scrollbar pentru blocuri de cod */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #263248;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4d6e;
+    }
+    .drag-over {
+      border-color: #10b981 !important;
+      background-color: rgba(16, 185, 129, 0.12) !important;
+      transform: scale(1.01);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.96); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- HEADER / HUD BAR -->
+  <header class="sticky top-0 z-30 bg-[#0b0f17]/90 backdrop-blur-md border-b border-[#263248]">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 font-mono font-bold text-slate-950 text-lg">
+          &gt;_
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white">NetC Arena</h1>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">TCP &amp; UDP</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Antrenament practic pentru examenul de Rețele în C</p>
+        </div>
+      </div>
+
+      <!-- Stats: XP, Streak, Level -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111827] border border-[#263248]">
+          <span class="text-amber-400 text-sm">🔥</span>
+          <span class="text-xs text-slate-400 hidden md:inline">Streak:</span>
+          <span id="hud-streak" class="font-mono font-bold text-sm text-amber-400">0</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111827] border border-[#263248]">
+          <span class="text-cyan-400 text-sm">⚡</span>
+          <span class="text-xs text-slate-400 hidden md:inline">XP:</span>
+          <span id="hud-xp" class="font-mono font-bold text-sm text-cyan-400">0</span>
+        </div>
+
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111827] border border-[#263248]">
+          <span id="hud-rank" class="text-xs font-semibold text-emerald-400">Novice Socket</span>
+          <div class="w-16 sm:w-24 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="hud-progress" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300" style="width: 10%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="max-w-6xl mx-auto px-4 pb-2.5 pt-1 flex gap-2 overflow-x-auto no-scrollbar">
+      <button onclick="switchTab('templates')" id="tab-templates" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
+        <span>📜</span> Șabloanele de Aur
+      </button>
+      <button onclick="switchTab('types')" id="tab-types" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-[#111827] text-slate-400 border border-[#263248] hover:text-white">
+        <span>🔢</span> Tipuri (uint8 / 16 / 32)
+      </button>
+      <button onclick="switchTab('order')" id="tab-order" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-[#111827] text-slate-400 border border-[#263248] hover:text-white">
+        <span>🧩</span> Joc 1: Pune Piesele în Ordine
+      </button>
+      <button onclick="switchTab('blanks')" id="tab-blanks" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-[#111827] text-slate-400 border border-[#263248] hover:text-white">
+        <span>⌨️</span> Joc 2: Completează Codul
+      </button>
+      <button onclick="switchTab('bugs')" id="tab-bugs" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-[#111827] text-slate-400 border border-[#263248] hover:text-white">
+        <span>🐞</span> Joc 3: Boss Fight (Bug Hunter)
+      </button>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== TAB 1: ȘABLOANELE DE AUR ==================== -->
+    <section id="view-templates" class="space-y-6 animate-pop">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#111827] border border-[#263248] rounded-2xl p-4 sm:p-5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <span>📜</span> Cele 4 Șabloane Esențiale din C (fără htons/ntohs din bibliotecă)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Apasă pe orice <span class="text-emerald-400 font-semibold">bloc evidențiat</span> din cod pentru a vedea explicația exactă.
+          </p>
+        </div>
+
+        <!-- Selector Șablon -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="selectTemplate('tcp_server')" id="tpl-btn-tcp_server" class="tpl-selector px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-emerald-500 text-slate-950 transition">
+            Server TCP
+          </button>
+          <button onclick="selectTemplate('tcp_client')" id="tpl-btn-tcp_client" class="tpl-selector px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-[#1a2333] text-slate-300 hover:bg-slate-800 transition">
+            Client TCP
+          </button>
+          <button onclick="selectTemplate('udp_server')" id="tpl-btn-udp_server" class="tpl-selector px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-[#1a2333] text-slate-300 hover:bg-slate-800 transition">
+            Server/Recv UDP
+          </button>
+          <button onclick="selectTemplate('udp_client')" id="tpl-btn-udp_client" class="tpl-selector px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-[#1a2333] text-slate-300 hover:bg-slate-800 transition">
+            Client/Send UDP
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Codul interactiv -->
+        <div class="lg:col-span-7 bg-[#111827] border border-[#263248] rounded-2xl overflow-hidden shadow-xl">
+          <div class="flex items-center justify-between px-4 py-3 bg-[#1a2333] border-b border-[#263248]">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+              <span id="tpl-filename" class="ml-2 font-mono text-xs text-slate-300 font-semibold">server_tcp.c</span>
+            </div>
+            <button onclick="copyCurrentTemplate()" id="copy-tpl-btn" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#0b0f17] text-slate-300 hover:text-emerald-400 border border-[#263248] transition">
+              📋 Copiază codul
+            </button>
+          </div>
+          <div id="tpl-code-container" class="p-4 space-y-2 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto">
+            <!-- Blocurile de cod se generează din JS -->
+          </div>
+        </div>
+
+        <!-- Panoul de Explicație + Reguli de Aur -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-[#111827] border border-emerald-500/30 rounded-2xl p-5 shadow-lg">
+            <div class="flex items-center gap-2 text-emerald-400 font-mono text-xs uppercase tracking-wider mb-2">
+              <span>💡</span> Explicație Bloc Selectat
+            </div>
+            <h3 id="tpl-exp-title" class="text-base font-bold text-white mb-2">Inițializare Socket &amp; Zombie</h3>
+            <p id="tpl-exp-body" class="text-sm text-slate-300 leading-relaxed">
+              Apasă pe oricare secțiune din stânga pentru a vedea detaliile ei.
+            </p>
+          </div>
+
+          <!-- Cheat-sheet rapid -->
+          <div class="bg-[#111827] border border-[#263248] rounded-2xl p-5 space-y-3">
+            <h4 class="text-sm font-bold text-cyan-400 flex items-center gap-2">
+              <span>⚡</span> Reguli de Aur pentru Examen
+            </h4>
+            <ul class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">•</span>
+                <span><strong>Cine face <code>bind()</code>?</strong> Mereu cel care <strong>așteaptă primul</strong> să primească (Serverul la TCP, sau cel care dă primul <code>recvfrom</code> la UDP).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">•</span>
+                <span><strong><code>l</code> vs <code>&amp;l</code>:</strong> La <code>sendto()</code> trimiți valoarea <code>l</code>. La <code>recvfrom()</code> și <code>accept()</code> trimiți adresa <code>&amp;l</code> (pentru că OS-ul scrie în ea).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">•</span>
+                <span><strong>TCP = furtun de apă</strong> (octeții se lipesc; citești până la <code>'\0'</code> sau cu <code>MSG_WAITALL</code>). <strong>UDP = plicuri separate</strong> (1 <code>sendto</code> = 1 <code>recvfrom</code>).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-400 font-bold">•</span>
+                <span><strong>Funcția universală:</strong> <code>uint16_t my_hton(uint16_t x) { return (x &lt;&lt; 8) | (x &gt;&gt; 8); }</code> face atât <code>htons</code>, cât și <code>ntohs</code>!</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TIPURI DE DATE (uint8 / 16 / 32) ==================== -->
+    <section id="view-types" class="hidden space-y-6 animate-pop">
+      <!-- Intro & Regula de 10 secunde -->
+      <div class="bg-[#111827] border border-[#263248] rounded-2xl p-5">
+        <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+          <span>🔢</span> Cum alegi instant între <code class="text-emerald-400">uint8_t</code>, <code class="text-cyan-400">uint16_t</code> și <code class="text-amber-400">uint32_t</code>
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          Nu trebuie să tocești nimic: <strong>numărul din numele tipului este numărul de BIȚI</strong>. Împarți la 8 și afli câți octeți ocupă! (Header necesar: <code class="text-slate-200">#include &lt;stdint.h&gt;</code> sau <code class="text-slate-200">&lt;netinet/in.h&gt;</code>).
+        </p>
+
+        <!-- 3 Carduri Vizuale -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+          <!-- uint8_t -->
+          <div class="rounded-2xl bg-[#0d131f] border border-emerald-500/30 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono font-bold text-base text-emerald-400">uint8_t</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">1 octet (8 biți)</span>
+            </div>
+            <div class="text-xs text-slate-300">
+              <strong>Interval:</strong> <code class="text-white">0 .. 255</code> (fără semn)
+            </div>
+            <div class="text-xs text-slate-300">
+              <strong>Când îl folosești:</strong> Un singur caracter, un flag (<code>0</code>/<code>1</code>), o lungime mică de șir (&lt; 255) sau un număr mic.
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#111827] border border-[#263248] font-mono text-xs space-y-1">
+              <div class="text-slate-400">scanf / printf: <span class="text-emerald-400 font-bold">%hhu</span></div>
+              <div class="text-emerald-300">Conversie rețea: <strong>NU TREBUIE!</strong> (1 octet nu are ce inversa)</div>
+            </div>
+          </div>
+
+          <!-- uint16_t -->
+          <div class="rounded-2xl bg-[#0d131f] border border-cyan-500/40 p-4 space-y-2.5 shadow-lg shadow-cyan-500/5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono font-bold text-base text-cyan-400">uint16_t</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">2 octeți (16 biți)</span>
+            </div>
+            <div class="text-xs text-slate-300">
+              <strong>Interval:</strong> <code class="text-white">0 .. 65.535</code> (fără semn)
+            </div>
+            <div class="text-xs text-slate-300">
+              <strong>Când îl folosești:</strong> <strong>PORTURILE</strong> (<code>sin_port</code> e mereu <code>uint16_t</code>!) și orice număr pozitiv uzual de la examen.
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#111827] border border-[#263248] font-mono text-xs space-y-1">
+              <div class="text-slate-400">scanf / printf: <span class="text-cyan-400 font-bold">%hu</span></div>
+              <div class="text-cyan-300">Conversie: <code class="text-white">my_hton(x)</code> (deplasezi cu <strong>8 biți</strong>)</div>
+            </div>
+          </div>
+
+          <!-- uint32_t / int32_t -->
+          <div class="rounded-2xl bg-[#0d131f] border border-amber-500/30 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono font-bold text-base text-amber-400">uint32_t / int32_t</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">4 octeți (32 biți)</span>
+            </div>
+            <div class="text-xs text-slate-300">
+              <strong>Interval:</strong> până la <code class="text-white">4 miliarde</code> (sau <code class="text-white">±2 miliarde</code> la <code>int32_t</code>)
+            </div>
+            <div class="text-xs text-slate-300">
+              <strong>Când îl folosești:</strong> Când cerința spune explicit „întreg pe 32 de biți (int)” sau numere &gt; 65.535 / negative.
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#111827] border border-[#263248] font-mono text-xs space-y-1">
+              <div class="text-slate-400">scanf / printf: <span class="text-amber-400 font-bold">%u</span> (sau <span class="text-amber-400 font-bold">%d</span> pt. <code>int32_t</code>)</div>
+              <div class="text-amber-300">Conversie: <code class="text-white">my_htonl(x)</code></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel rezumat ultra-rapid -->
+        <div class="mt-5 overflow-x-auto rounded-xl border border-[#263248]">
+          <table class="w-full text-left border-collapse font-mono text-xs">
+            <thead>
+              <tr class="bg-[#1a2333] text-slate-300 border-b border-[#263248]">
+                <th class="p-3">Tip în C</th>
+                <th class="p-3">sizeof()</th>
+                <th class="p-3">Valori</th>
+                <th class="p-3">scanf / printf</th>
+                <th class="p-3">Conversie rețea</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#263248] bg-[#0b0f17] text-slate-200">
+              <tr>
+                <td class="p-3 text-emerald-400 font-bold">uint8_t x;</td>
+                <td class="p-3">1 octet</td>
+                <td class="p-3">0 .. 255</td>
+                <td class="p-3 text-emerald-300 font-bold">%hhu</td>
+                <td class="p-3 text-slate-400">Nimic (se trimite direct)</td>
+              </tr>
+              <tr>
+                <td class="p-3 text-cyan-400 font-bold">uint16_t x;</td>
+                <td class="p-3">2 octeți</td>
+                <td class="p-3">0 .. 65.535</td>
+                <td class="p-3 text-cyan-300 font-bold">%hu</td>
+                <td class="p-3 text-cyan-300">my_hton(x)</td>
+              </tr>
+              <tr>
+                <td class="p-3 text-amber-400 font-bold">uint32_t x;</td>
+                <td class="p-3">4 octeți</td>
+                <td class="p-3">0 .. 4.294.967.295</td>
+                <td class="p-3 text-amber-300 font-bold">%u</td>
+                <td class="p-3 text-amber-300">my_htonl(x)</td>
+              </tr>
+              <tr>
+                <td class="p-3 text-rose-400 font-bold">int32_t x;</td>
+                <td class="p-3">4 octeți</td>
+                <td class="p-3">-2 mld .. +2 mld</td>
+                <td class="p-3 text-rose-300 font-bold">%d</td>
+                <td class="p-3 text-rose-300">my_htonl(x)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mini-joc: Antrenor de Reflex pe Tipuri -->
+      <div class="bg-[#111827] border border-cyan-500/30 rounded-2xl p-5 space-y-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+              Scenariul <span id="type-drill-idx">1</span> / <span id="type-drill-total">8</span>
+            </span>
+            <h3 class="text-lg font-bold text-white mt-1">⚡ Antrenor de Reflex: Ce declari în C?</h3>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="prevTypeDrill()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1a2333] text-slate-300 hover:text-white border border-[#263248]">← Anterior</button>
+            <button onclick="nextTypeDrill()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1a2333] text-slate-300 hover:text-white border border-[#263248]">Următor →</button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#0d131f] border border-[#263248]">
+          <div class="text-xs font-mono text-cyan-400 uppercase mb-1">Cerință de examen:</div>
+          <p id="type-drill-question" class="text-sm sm:text-base font-semibold text-white">
+            Primești de la server portul UDP pe care ascultă celălalt client.
+          </p>
+        </div>
+
+        <!-- 3 alegeri rapide -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Pas 1: Tipul -->
+          <div class="space-y-2">
+            <div class="text-xs font-mono text-slate-400">1. Ce tip de variabilă declari?</div>
+            <div id="td-opts-type" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Pas 2: Specificatorul -->
+          <div class="space-y-2">
+            <div class="text-xs font-mono text-slate-400">2. Ce pui în scanf / printf?</div>
+            <div id="td-opts-fmt" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Pas 3: Conversia -->
+          <div class="space-y-2">
+            <div class="text-xs font-mono text-slate-400">3. Ce conversie de rețea aplici?</div>
+            <div id="td-opts-conv" class="grid grid-cols-1 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#263248]">
+          <div id="type-drill-feedback" class="text-xs sm:text-sm text-slate-400">
+            Selectează toate cele 3 opțiuni și apasă pe Verifică!
+          </div>
+          <button onclick="checkTypeDrill()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20 transition">
+            ✅ Verifică Reflexul
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: JOC 1 - ORDINEA PIESELOR ==================== -->
+    <section id="view-order" class="hidden space-y-6 animate-pop">
+      <div class="bg-[#111827] border border-[#263248] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+              Nivel <span id="order-level-num">1</span> / <span id="order-level-total">4</span>
+            </span>
+            <h2 class="text-lg font-bold text-white" id="order-title">Construiește un Server TCP Concurent</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1" id="order-desc">
+            Trage piesele (sau apasă pe ele) în ordinea exactă în care se apelează în C.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="resetOrderLevel()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1a2333] text-slate-300 hover:text-white border border-[#263248] transition">
+            🔄 Amestecă din nou
+          </button>
+          <button onclick="checkOrderLevel()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition">
+            ✅ Verifică Ordinea
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Zona 1: Piese amestecate -->
+        <div class="bg-[#111827] border border-[#263248] rounded-2xl p-4 sm:p-5">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3 flex items-center justify-between">
+            <span>📦 Piese Disponibile (Click sau Trage)</span>
+            <span id="order-pool-count" class="text-cyan-400">0 rămase</span>
+          </h3>
+          <div id="order-pool" class="space-y-2.5 min-h-[260px]" ondragover="allowDrop(event)" ondrop="dropToPool(event)">
+            <!-- Piese generate din JS -->
+          </div>
+        </div>
+
+        <!-- Zona 2: Pipeline-ul țintă -->
+        <div class="bg-[#111827] border border-[#263248] rounded-2xl p-4 sm:p-5">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-400 mb-3 flex items-center justify-between">
+            <span>🎯 Ordinea de Execuție (Pasul 1 → Final)</span>
+            <span class="text-slate-500">Click pe piesă pt. a o scoate</span>
+          </h3>
+          <div id="order-slots" class="space-y-2.5 min-h-[260px]">
+            <!-- Sloturi generate din JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback Box -->
+      <div id="order-feedback" class="hidden rounded-2xl p-4 border text-sm"></div>
+    </section>
+
+    <!-- ==================== TAB 3: JOC 2 - COMPLETEAZĂ CODUL ==================== -->
+    <section id="view-blanks" class="hidden space-y-6 animate-pop">
+      <div class="bg-[#111827] border border-[#263248] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/30">
+              Exercițiul <span id="blank-idx">1</span> / <span id="blank-total">8</span>
+            </span>
+            <h2 class="text-lg font-bold text-white" id="blank-title">Completează liniile lipsă</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1" id="blank-subtitle">
+            Selectează varianta corectă pentru fiecare spațiu liber din codul C.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="prevBlank()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#1a2333] text-slate-300 hover:text-white border border-[#263248]">
+            ← Înapoi
+          </button>
+          <button onclick="nextBlank()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#1a2333] text-slate-300 hover:text-white border border-[#263248]">
+            Următorul →
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#111827] border border-[#263248] rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-4 py-2.5 bg-[#1a2333] border-b border-[#263248] flex items-center justify-between">
+          <span id="blank-file" class="font-mono text-xs text-purple-400 font-semibold">snippet.c</span>
+          <span class="text-xs text-slate-400">Alege valorile din dropdown-uri</span>
+        </div>
+        <div id="blank-code-area" class="p-5 font-mono text-xs sm:text-sm leading-loose overflow-x-auto bg-[#0d131f]">
+          <!-- Cod cu select-uri -->
+        </div>
+        <div class="p-4 bg-[#111827] border-t border-[#263248] flex flex-wrap items-center justify-between gap-3">
+          <div id="blank-feedback" class="text-xs sm:text-sm font-medium text-slate-400">
+            Completează toate spațiile și apasă pe Verifică.
+          </div>
+          <button onclick="checkBlankExercise()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-purple-500 hover:bg-purple-400 text-white shadow-lg shadow-purple-500/20 transition">
+            ⚡ Verifică Răspunsul
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: JOC 3 - BOSS FIGHT (BUG HUNTER) ==================== -->
+    <section id="view-bugs" class="hidden space-y-6 animate-pop">
+      <div class="bg-[#111827] border border-rose-500/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">
+              Boss <span id="bug-idx">1</span> / <span id="bug-total">7</span>
+            </span>
+            <h2 class="text-lg font-bold text-white" id="bug-title">Găsește și repară capcana de examen!</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1" id="bug-scenario">
+            Acest cod are o greșeală clasică care îl face să pice sau să se blocheze. Dă click pe linia vinovată!
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="prevBug()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#1a2333] text-slate-300 hover:text-white border border-[#263248]">
+            ← Anteriorul
+          </button>
+          <button onclick="nextBug()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#1a2333] text-slate-300 hover:text-white border border-[#263248]">
+            Următorul Boss →
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Codul cu linii clicabile -->
+        <div class="lg:col-span-7 bg-[#111827] border border-[#263248] rounded-2xl overflow-hidden shadow-xl">
+          <div class="px-4 py-2.5 bg-[#1a2333] border-b border-[#263248] flex items-center justify-between">
+            <span class="font-mono text-xs text-rose-400 font-semibold">🐞 Click pe linia cu bug</span>
+            <span class="text-[11px] text-slate-400">O singură linie este greșită</span>
+          </div>
+          <div id="bug-lines-container" class="p-3 font-mono text-xs sm:text-[13px] space-y-1 overflow-x-auto">
+            <!-- Liniile se generează din JS -->
+          </div>
+        </div>
+
+        <!-- Panoul de reparație -->
+        <div class="lg:col-span-5 bg-[#111827] border border-[#263248] rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <span>🛠️</span> Panou de Diagnostic
+          </h3>
+          <div id="bug-diagnostic-area" class="text-sm text-slate-400">
+            👈 Dă click pe linia din cod care crezi că provoacă problema.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-[#263248] py-4 px-4 text-center text-xs text-slate-500">
+    NetC Arena • Pregătire practică TCP &amp; UDP în C • Succes la examen! 🚀
+  </footer>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // ==================== STATE & GAMIFICATION ====================
+    let xp = 0;
+    let streak = 0;
+    const completedIds = new Set();
+
+    function addXP(amount, taskId) {
+      streak++;
+      if (!completedIds.has(taskId)) {
+        completedIds.add(taskId);
+        xp += amount;
+      } else {
+        xp += Math.round(amount / 4); // Bonus mic la repetare
+      }
+      updateHUD();
+    }
+
+    function resetStreak() {
+      streak = 0;
+      updateHUD();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-xp').textContent = xp;
+      document.getElementById('hud-streak').textContent = streak;
+
+      let rank = 'Novice Socket';
+      let pct = Math.min(100, (xp / 500) * 100);
+      if (xp >= 400) rank = 'Maestru Kernel 👑';
+      else if (xp >= 250) rank = 'Architect TCP/UDP ⚡';
+      else if (xp >= 120) rank = 'Packet Hunter 🔥';
+      else if (xp >= 50) rank = 'Junior NetDev 💻';
+
+      document.getElementById('hud-rank').textContent = rank;
+      document.getElementById('hud-progress').style.width = Math.max(8, pct) + '%';
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabName) {
+      ['templates', 'types', 'order', 'blanks', 'bugs'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.className = 'nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-[#111827] text-slate-400 border border-[#263248] hover:text-white';
+      });
+
+      document.getElementById('view-' + tabName).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-' + tabName);
+      activeBtn.className = 'nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
+    }
+
+    // ==================== DATA: 1. ȘABLOANELE DE AUR ====================
+    const TEMPLATES = {
+      tcp_server: {
+        filename: 'server_tcp_concurent.c',
+        blocks: [
+          {
+            title: '1. Funcția proprie my_hton (fără biblioteci)',
+            explanation: 'Înlocuiește htons() și ntohs() din bibliotecă. Deplasează octetul de jos cu 8 biți la stânga și pe cel de sus cu 8 biți la dreapta.',
+            code: `#include <sys/socket.h>\n#include <netinet/in.h>\n#include <arpa/inet.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n#include <signal.h>\n\nuint16_t my_hton(uint16_t x) {\n  return (x << 8) | (x >> 8);\n}`
+          },
+          {
+            title: '2. Funcția de tratare a clientului (void)',
+            explanation: 'Funcția de tratare este void (deci ieșim din ea cu return;, nu return 1;). La TCP, șirurile se citesc caracter cu caracter până la \'\\0\' ca să nu se lipească mesajele pe stream.',
+            code: `void deservire_client(int c) {\n  char sir[100], ch;\n  int k = 0;\n  do {\n    recv(c, &ch, 1, MSG_WAITALL);\n    sir[k++] = ch;\n  } while (ch != '\\0');\n\n  // Procesare + trimitere raspuns\n  send(c, sir, strlen(sir) + 1, 0);\n  close(c);\n}`
+          },
+          {
+            title: '3. Evitarea proceselor Zombie & Socket TCP',
+            explanation: 'signal(SIGCHLD, SIG_IGN) îi spune kernelului să curețe automat procesele copil terminate. SOCK_STREAM înseamnă TCP.',
+            code: `int main(int argc, char *argv[]) {\n  signal(SIGCHLD, SIG_IGN);\n  int s = socket(AF_INET, SOCK_STREAM, 0);`
+          },
+          {
+            title: '4. Pregătire structură, bind() și listen()',
+            explanation: 'Serverul ascultă pe INADDR_ANY (toate plăcile de rețea: localhost + Wi-Fi/cablu) și portul convertit în Network Byte Order cu my_hton().',
+            code: `  struct sockaddr_in server, client;\n  memset(&server, 0, sizeof(server));\n  server.sin_family = AF_INET;\n  server.sin_port = my_hton(atoi(argv[1]));\n  server.sin_addr.s_addr = INADDR_ANY;\n\n  bind(s, (struct sockaddr *)&server, sizeof(server));\n  listen(s, 5);`
+          },
+          {
+            title: '5. Bucla accept() + fork() concurent',
+            explanation: 'Copilul închide socketul de ascultare s, deservește clientul și face return 0;. Părintele închide socketul clientului c și revine imediat în accept() pentru următorul client!',
+            code: `  while (1) {\n    socklen_t l = sizeof(client);\n    int c = accept(s, (struct sockaddr *)&client, &l);\n    if (fork() == 0) {\n      close(s);\n      deservire_client(c);\n      return 0;\n    }\n    close(c);\n  }\n  return 0;\n}`
+          }
+        ]
+      },
+      tcp_client: {
+        filename: 'client_tcp.c',
+        blocks: [
+          {
+            title: '1. Funcția my_hton & Creare Socket TCP (fără bind!)',
+            explanation: 'Clientul TCP NU face bind()! Când apelează connect(), sistemul de operare îi alocă automat un port sursă liber.',
+            code: `#include <sys/socket.h>\n#include <netinet/in.h>\n#include <arpa/inet.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n\nuint16_t my_hton(uint16_t x) {\n  return (x << 8) | (x >> 8);\n}\n\nint main(int argc, char *argv[]) {\n  int c = socket(AF_INET, SOCK_STREAM, 0);`
+          },
+          {
+            title: '2. Adresa Serverului & connect()',
+            explanation: 'Folosim inet_addr(argv[1]) pentru IP-ul serverului și my_hton(atoi(argv[2])) pentru portul serverului.',
+            code: `  struct sockaddr_in server;\n  memset(&server, 0, sizeof(server));\n  server.sin_family = AF_INET;\n  server.sin_port = my_hton(atoi(argv[2]));\n  server.sin_addr.s_addr = inet_addr(argv[1]);\n\n  connect(c, (struct sockaddr *)&server, sizeof(server));`
+          },
+          {
+            title: '3. Citire tastatură, send(), recv() și close()',
+            explanation: 'Scoatem \\n pus de fgets(). Trimitem strlen(sir) + 1 ca să includem și terminatorul \'\\0\'. La final închidem socketul cu close(c).',
+            code: `  char sir[100], rez[100];\n  fgets(sir, sizeof(sir), stdin);\n  sir[strcspn(sir, "\\n")] = '\\0';\n\n  send(c, sir, strlen(sir) + 1, 0);\n  recv(c, rez, sizeof(rez), 0);\n  printf("Raspuns: %s\\n", rez);\n\n  close(c);\n  return 0;\n}`
+          }
+        ]
+      },
+      udp_server: {
+        filename: 'udp_receiver_bind.c',
+        blocks: [
+          {
+            title: '1. Socket UDP (SOCK_DGRAM) & bind()',
+            explanation: 'Cine așteaptă PRIMUL un mesaj pe UDP trebuie obligatoriu să facă bind() pe un port cunoscut, altfel pachetele trimise spre el se aruncă!',
+            code: `#include <sys/socket.h>\n#include <netinet/in.h>\n#include <arpa/inet.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n\nuint16_t my_hton(uint16_t x) {\n  return (x << 8) | (x >> 8);\n}\n\nint main(int argc, char *argv[]) {\n  int u = socket(AF_INET, SOCK_DGRAM, 0);\n\n  struct sockaddr_in server, client;\n  memset(&server, 0, sizeof(server));\n  server.sin_family = AF_INET;\n  server.sin_port = my_hton(atoi(argv[1]));\n  server.sin_addr.s_addr = INADDR_ANY;\n\n  bind(u, (struct sockaddr *)&server, sizeof(server));`
+          },
+          {
+            title: '2. recvfrom() cu &l și sendto() cu l',
+            explanation: 'UDP nu are accept() sau connect(). Fiecare recvfrom() citește exact 1 plic (datagramă) și completează structura client cu adresa expeditorului (de aceea trimitem &l). Apoi răspundem la aceeași structură client trimițând valoarea l.',
+            code: `  char buf[100];\n  socklen_t l = sizeof(client);\n\n  recvfrom(u, buf, sizeof(buf), 0, (struct sockaddr *)&client, &l);\n  printf("Am primit de la %s: %s\\n", inet_ntoa(client.sin_addr), buf);\n\n  sendto(u, "OK", 3, 0, (struct sockaddr *)&client, l);\n  close(u);\n  return 0;\n}`
+          }
+        ]
+      },
+      udp_client: {
+        filename: 'udp_sender_myhton.c',
+        blocks: [
+          {
+            title: '1. Funcția proprie my_hton (fără biblioteci)',
+            explanation: 'Un uint16_t are 2 octeți (16 biți). Mutăm octetul drept la stânga (x << 8) și pe cel stâng la dreapta (x >> 8). Aceeași funcție face și htons, și ntohs!',
+            code: `#include <sys/socket.h>\n#include <netinet/in.h>\n#include <arpa/inet.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n\nuint16_t my_hton(uint16_t x) {\n  return (x << 8) | (x >> 8);\n}`
+          },
+          {
+            title: '2. Socket UDP fără bind() — trimite primul!',
+            explanation: 'Deoarece el trimite PRIMUL cu sendto(), nu are nevoie de bind(): OS-ul îi pune automat un port sursă la plecarea pachetului.',
+            code: `int main(int argc, char *argv[]) {\n  int u = socket(AF_INET, SOCK_DGRAM, 0);\n\n  struct sockaddr_in dest;\n  memset(&dest, 0, sizeof(dest));\n  dest.sin_family = AF_INET;\n  dest.sin_port = my_hton(atoi(argv[2]));\n  dest.sin_addr.s_addr = inet_addr(argv[1]);`
+          },
+          {
+            title: '3. Schimb de numere uint16_t (%hu)',
+            explanation: 'Specificatorul pentru uint16_t în printf/scanf este %hu. La sendto trimitem l, iar la recvfrom trimitem &l.',
+            code: `  socklen_t l = sizeof(dest);\n  uint16_t nr = 42;\n  uint16_t net_nr = my_hton(nr);\n\n  sendto(u, &net_nr, sizeof(net_nr), 0, (struct sockaddr *)&dest, l);\n  recvfrom(u, &net_nr, sizeof(net_nr), 0, (struct sockaddr *)&dest, &l);\n\n  printf("Primit: %hu\\n", my_hton(net_nr));\n  close(u);\n  return 0;\n}`
+          }
+        ]
+      }
+    };
+
+    let currentTplKey = 'tcp_server';
+
+    function selectTemplate(key) {
+      currentTplKey = key;
+      document.querySelectorAll('.tpl-selector').forEach(btn => {
+        btn.className = 'tpl-selector px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-[#1a2333] text-slate-300 hover:bg-slate-800 transition';
+      });
+      document.getElementById('tpl-btn-' + key).className = 'tpl-selector px-3 py-2 rounded-xl text-xs font-mono font-semibold bg-emerald-500 text-slate-950 transition';
+
+      const tpl = TEMPLATES[key];
+      document.getElementById('tpl-filename').textContent = tpl.filename;
+
+      const container = document.getElementById('tpl-code-container');
+      container.innerHTML = '';
+
+      tpl.blocks.forEach((blk, idx) => {
+        const div = document.createElement('div');
+        div.className = 'p-3 rounded-xl border border-transparent hover:border-emerald-500/40 hover:bg-emerald-500/5 cursor-pointer transition-all';
+        if (idx === 0) {
+          div.classList.add('border-emerald-500/40', 'bg-emerald-500/10');
+          document.getElementById('tpl-exp-title').textContent = blk.title;
+          document.getElementById('tpl-exp-body').textContent = blk.explanation;
+        }
+        const pre = document.createElement('pre');
+        pre.className = 'whitespace-pre text-slate-200';
+        pre.textContent = blk.code;
+        div.appendChild(pre);
+
+        div.onclick = () => {
+          container.querySelectorAll('div').forEach(d => d.classList.remove('border-emerald-500/40', 'bg-emerald-500/10'));
+          div.classList.add('border-emerald-500/40', 'bg-emerald-500/10');
+          document.getElementById('tpl-exp-title').textContent = blk.title;
+          document.getElementById('tpl-exp-body').textContent = blk.explanation;
+        };
+        container.appendChild(div);
+      });
+    }
+
+    function copyCurrentTemplate() {
+      const fullCode = TEMPLATES[currentTplKey].blocks.map(b => b.code).join('\n\n');
+      const ta = document.createElement('textarea');
+      ta.value = fullCode;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+
+      const btn = document.getElementById('copy-tpl-btn');
+      btn.textContent = '✅ Copiat!';
+      setTimeout(() => btn.textContent = '📋 Copiază codul', 1500);
+    }
+
+    // ==================== DATA: ANTRENOR TIPURI DE DATE ====================
+    const TYPE_DRILLS = [
+      {
+        id: 'td_1',
+        question: 'Primești de la server portul UDP pe care ascultă celălalt client (valori 1024..65535).',
+        type: 'uint16_t',
+        fmt: '%hu',
+        conv: 'my_hton (2 octeți)',
+        explain: 'Orice port TCP sau UDP este pe 16 biți (2 octeți) fără semn -> uint16_t, %hu și my_hton!'
+      },
+      {
+        id: 'td_2',
+        question: 'Trimiți un indicator de stare / flag (0 = continuă, 1 = ai câștigat) pe 1 singur octet.',
+        type: 'uint8_t',
+        fmt: '%hhu',
+        conv: 'Fără conversie (1 octet)',
+        explain: 'Un singur octet (8 biți) are valorile 0..255 și nu are ordine a octeților -> uint8_t, %hhu, fără conversie!'
+      },
+      {
+        id: 'td_3',
+        question: 'Clientul citește de la tastatură un număr între 1 și 50.000 și îl trimite partenerului.',
+        type: 'uint16_t',
+        fmt: '%hu',
+        conv: 'my_hton (2 octeți)',
+        explain: '50.000 încape în 0..65.535 (2 octeți = 16 biți), deci uint16_t cu %hu și my_hton!'
+      },
+      {
+        id: 'td_4',
+        question: 'Serverul trimite lungimea unui șir de caractere care are maxim 150 de caractere.',
+        type: 'uint8_t',
+        fmt: '%hhu',
+        conv: 'Fără conversie (1 octet)',
+        explain: '150 <= 255, deci încape perfect într-un singur octet (uint8_t), cu %hhu și fără nicio conversie!'
+      },
+      {
+        id: 'td_5',
+        question: 'Clientul trimite un număr pozitiv mare (până la 10.000.000) pe rețea.',
+        type: 'uint32_t',
+        fmt: '%u',
+        conv: 'my_htonl (4 octeți)',
+        explain: '10.000.000 depășește 65.535, deci ai nevoie de 32 de biți (4 octeți): uint32_t, %u și my_htonl!'
+      },
+      {
+        id: 'td_6',
+        question: 'Serverul calculează o diferență de temperatură care poate fi și negativă (ex: -15 grade) pe 32 biți.',
+        type: 'int32_t',
+        fmt: '%d',
+        conv: 'my_htonl (4 octeți)',
+        explain: 'Pentru numere negative (cu semn) pe 4 octeți folosești int32_t (fără "u" în față!), %d și my_htonl!'
+      },
+      {
+        id: 'td_7',
+        question: 'Stochezi numărul de clienți conectați simultan (maxim 200 de clienți) într-un singur octet.',
+        type: 'uint8_t',
+        fmt: '%hhu',
+        conv: 'Fără conversie (1 octet)',
+        explain: '200 <= 255 -> uint8_t (1 octet), %hhu și nu apelezi nicio funcție de conversie!'
+      },
+      {
+        id: 'td_8',
+        question: 'Setezi câmpul server.sin_port înainte de a apela bind().',
+        type: 'uint16_t',
+        fmt: '%hu',
+        conv: 'my_hton (2 octeți)',
+        explain: 'Câmpul sin_port din struct sockaddr_in are exact tipul uint16_t (in_port_t) -> %hu și my_hton!'
+      }
+    ];
+
+    let tdIdx = 0;
+    let tdSelected = { type: null, fmt: null, conv: null };
+
+    function loadTypeDrill(idx) {
+      tdIdx = idx;
+      tdSelected = { type: null, fmt: null, conv: null };
+      const drill = TYPE_DRILLS[idx];
+
+      document.getElementById('type-drill-idx').textContent = idx + 1;
+      document.getElementById('type-drill-total').textContent = TYPE_DRILLS.length;
+      document.getElementById('type-drill-question').textContent = drill.question;
+
+      const fb = document.getElementById('type-drill-feedback');
+      fb.className = 'text-xs sm:text-sm text-slate-400';
+      fb.textContent = 'Selectează toate cele 3 opțiuni și apasă pe Verifică!';
+
+      renderTdGroup('td-opts-type', ['uint8_t', 'uint16_t', 'uint32_t', 'int32_t'], 'type');
+      renderTdGroup('td-opts-fmt', ['%hhu', '%hu', '%u', '%d'], 'fmt');
+      renderTdGroup('td-opts-conv', ['Fără conversie (1 octet)', 'my_hton (2 octeți)', 'my_htonl (4 octeți)'], 'conv');
+    }
+
+    function renderTdGroup(containerId, options, groupKey) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'px-3 py-2 rounded-xl font-mono text-xs bg-[#1a2333] text-slate-200 border border-[#263248] hover:border-cyan-400 transition text-left';
+        btn.textContent = opt;
+        btn.onclick = () => {
+          tdSelected[groupKey] = opt;
+          el.querySelectorAll('button').forEach(b => {
+            b.className = 'px-3 py-2 rounded-xl font-mono text-xs bg-[#1a2333] text-slate-200 border border-[#263248] hover:border-cyan-400 transition text-left';
+          });
+          btn.className = 'px-3 py-2 rounded-xl font-mono text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-400 font-bold transition text-left';
+        };
+        el.appendChild(btn);
+      });
+    }
+
+    function checkTypeDrill() {
+      const drill = TYPE_DRILLS[tdIdx];
+      const fb = document.getElementById('type-drill-feedback');
+
+      if (!tdSelected.type || !tdSelected.fmt || !tdSelected.conv) {
+        fb.className = 'text-xs sm:text-sm text-amber-400 font-medium';
+        fb.textContent = '⚠️ Alege câte o variantă la toate cele 3 coloane!';
+        return;
+      }
+
+      if (tdSelected.type === drill.type && tdSelected.fmt === drill.fmt && tdSelected.conv === drill.conv) {
+        addXP(50, drill.id);
+        fb.className = 'text-xs sm:text-sm text-emerald-400 font-medium';
+        fb.textContent = `✅ Perfect! (+50 XP) ${drill.explain}`;
+      } else {
+        resetStreak();
+        fb.className = 'text-xs sm:text-sm text-rose-400 font-medium';
+        fb.textContent = `❌ Mai verifică o dată! Răspuns corect: ${drill.type} | ${drill.fmt} | ${drill.conv}. (${drill.explain})`;
+      }
+    }
+
+    function prevTypeDrill() {
+      loadTypeDrill((tdIdx - 1 + TYPE_DRILLS.length) % TYPE_DRILLS.length);
+    }
+    function nextTypeDrill() {
+      loadTypeDrill((tdIdx + 1) % TYPE_DRILLS.length);
+    }
+
+    // ==================== DATA: 2. JOC 1 - ORDINEA PIESELOR ====================
+    const ORDER_LEVELS = [
+      {
+        id: 'ord_tcp_srv',
+        title: 'Nivel 1: Server TCP Concurent',
+        desc: 'Pune în ordinea corectă pașii de execuție ai unui server TCP cu fork().',
+        steps: [
+          { code: 'signal(SIGCHLD, SIG_IGN);', hint: 'Ignoră procesele zombie' },
+          { code: 'int s = socket(AF_INET, SOCK_STREAM, 0);', hint: 'Creează socketul TCP' },
+          { code: 'bind(s, (struct sockaddr *)&server, sizeof(server));', hint: 'Leagă socketul de portul local' },
+          { code: 'listen(s, 5);', hint: 'Pune socketul în modul de ascultare' },
+          { code: 'int c = accept(s, (struct sockaddr *)&client, &l);', hint: 'Acceptă un client din coadă' },
+          { code: 'if (fork() == 0) { close(s); deservire(c); return 0; }', hint: 'Copilul tratează clientul' },
+          { code: 'close(c); // in procesul parinte', hint: 'Părintele închide descriptorul clientului' }
+        ]
+      },
+      {
+        id: 'ord_tcp_cli',
+        title: 'Nivel 2: Client TCP Clasic',
+        desc: 'Ordonează apelurile necesare pentru un client TCP (atenție: are sau nu bind?).',
+        steps: [
+          { code: 'int c = socket(AF_INET, SOCK_STREAM, 0);', hint: 'Creează socketul TCP' },
+          { code: 'memset(&server, 0, sizeof(server)); // + sin_family, port, addr', hint: 'Completează adresa serverului' },
+          { code: 'connect(c, (struct sockaddr *)&server, sizeof(server));', hint: 'Inițiază conexiunea TCP' },
+          { code: 'send(c, sir, strlen(sir) + 1, 0);', hint: 'Trimite datele către server' },
+          { code: 'recv(c, rez, sizeof(rez), 0);', hint: 'Primește răspunsul serverului' },
+          { code: 'close(c);', hint: 'Închide conexiunea' }
+        ]
+      },
+      {
+        id: 'ord_udp_srv',
+        title: 'Nivel 3: Receiver UDP (așteaptă primul)',
+        desc: 'Pune în ordine pașii programului care primește primul un pachet UDP.',
+        steps: [
+          { code: 'int u = socket(AF_INET, SOCK_DGRAM, 0);', hint: 'Creează socketul UDP (datagrame)' },
+          { code: 'server.sin_addr.s_addr = INADDR_ANY;', hint: 'Setează adresa locală de ascultare' },
+          { code: 'bind(u, (struct sockaddr *)&server, sizeof(server));', hint: 'Obligatoriu ca să aibă un port fix!' },
+          { code: 'recvfrom(u, buf, sizeof(buf), 0, (struct sockaddr *)&client, &l);', hint: 'Primește primul pachet și află adresa expeditorului' },
+          { code: 'sendto(u, raspuns, len, 0, (struct sockaddr *)&client, l);', hint: 'Răspunde înapoi la adresa aflată' },
+          { code: 'close(u);', hint: 'Închide socketul UDP' }
+        ]
+      },
+      {
+        id: 'ord_hybrid',
+        title: 'Nivel 4: Boss — Client Hibrid (TCP Handshake + UDP)',
+        desc: 'Problema de examen: Clientul își deschide portul UDP, îi spune serverului pe TCP unde este, apoi joacă pe UDP!',
+        steps: [
+          { code: 'int u = socket(AF_INET, SOCK_DGRAM, 0); bind(u, ...);', hint: 'Își rezervă portul UDP pe care va primi primul cuvânt' },
+          { code: 'int c = socket(AF_INET, SOCK_STREAM, 0); connect(c, ...);', hint: 'Se conectează la serverul TCP' },
+          { code: 'send(c, ip_meu, ...); send(c, &port_udp, ...);', hint: 'Trimite serverului adresa și portul său UDP' },
+          { code: 'close(c);', hint: 'Închide TCP — nu mai are nevoie de el' },
+          { code: 'recvfrom(u, cuv, sizeof(cuv), 0, (struct sockaddr *)&srv, &l);', hint: 'Primește primul cuvânt pe UDP de la server' },
+          { code: 'sendto(u, rasp, strlen(rasp)+1, 0, (struct sockaddr *)&srv, l);', hint: 'Trimite răspunsul pe UDP' }
+        ]
+      }
+    ];
+
+    let orderIdx = 0;
+    let poolItems = [];
+    let slotItems = [];
+    let draggedData = null;
+
+    function loadOrderLevel(idx) {
+      orderIdx = idx;
+      const lvl = ORDER_LEVELS[idx];
+      document.getElementById('order-level-num').textContent = idx + 1;
+      document.getElementById('order-level-total').textContent = ORDER_LEVELS.length;
+      document.getElementById('order-title').textContent = lvl.title;
+      document.getElementById('order-desc').textContent = lvl.desc;
+      document.getElementById('order-feedback').classList.add('hidden');
+
+      // Amestecă piesele
+      poolItems = lvl.steps.map((s, i) => ({ ...s, correctIndex: i }));
+      for (let i = poolItems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [poolItems[i], poolItems[j]] = [poolItems[j], poolItems[i]];
+      }
+      slotItems = new Array(lvl.steps.length).fill(null);
+      renderOrderBoard();
+    }
+
+    function resetOrderLevel() {
+      loadOrderLevel(orderIdx);
+    }
+
+    function renderOrderBoard() {
+      const poolEl = document.getElementById('order-pool');
+      const slotsEl = document.getElementById('order-slots');
+      poolEl.innerHTML = '';
+      slotsEl.innerHTML = '';
+
+      const remaining = poolItems.filter(x => x !== null).length;
+      document.getElementById('order-pool-count').textContent = `${remaining} rămase`;
+
+      poolItems.forEach((item, pIdx) => {
+        if (!item) return;
+        const card = document.createElement('div');
+        card.draggable = true;
+        card.className = 'p-3 rounded-xl bg-[#1a2333] border border-[#263248] hover:border-cyan-400 cursor-grab active:cursor-grabbing transition flex items-center justify-between gap-2 group';
+        card.innerHTML = `
+          <div>
+            <div class="font-mono text-xs text-slate-100 font-semibold">${escapeHTML(item.code)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${item.hint}</div>
+          </div>
+          <span class="text-xs text-cyan-400 opacity-70 group-hover:opacity-100 font-bold">+ Adaugă</span>
+        `;
+        card.ondragstart = () => { draggedData = { from: 'pool', index: pIdx }; };
+        card.onclick = () => movePoolToFirstFreeSlot(pIdx);
+        poolEl.appendChild(card);
+      });
+
+      slotItems.forEach((item, sIdx) => {
+        const slot = document.createElement('div');
+        slot.ondragover = allowDrop;
+        slot.ondragleave = (e) => e.currentTarget.classList.remove('drag-over');
+        slot.ondrop = (e) => dropToSlot(e, sIdx);
+
+        if (!item) {
+          slot.className = 'p-3 rounded-xl border-2 border-dashed border-[#263248] text-slate-500 font-mono text-xs flex items-center gap-3 transition min-h-[54px]';
+          slot.innerHTML = `<span class="w-6 h-6 rounded-lg bg-[#1a2333] flex items-center justify-center text-slate-400 font-bold">${sIdx + 1}</span> <span>Trage aici pasul #${sIdx + 1}...</span>`;
+        } else {
+          slot.draggable = true;
+          slot.ondragstart = () => { draggedData = { from: 'slot', index: sIdx }; };
+          slot.onclick = () => returnSlotToPool(sIdx);
+          slot.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40 hover:border-rose-400 cursor-pointer transition flex items-center justify-between gap-2';
+          slot.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center font-mono font-bold text-xs shrink-0">${sIdx + 1}</span>
+              <span class="font-mono text-xs text-emerald-200 font-semibold">${escapeHTML(item.code)}</span>
+            </div>
+            <span class="text-xs text-slate-400 hover:text-rose-400">✕</span>
+          `;
+        }
+        slotsEl.appendChild(slot);
+      });
+    }
+
+    function allowDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+
+    function movePoolToFirstFreeSlot(pIdx) {
+      const freeSlot = slotItems.findIndex(x => x === null);
+      if (freeSlot === -1) return;
+      slotItems[freeSlot] = poolItems[pIdx];
+      poolItems[pIdx] = null;
+      renderOrderBoard();
+    }
+
+    function returnSlotToPool(sIdx) {
+      const item = slotItems[sIdx];
+      if (!item) return;
+      const freePool = poolItems.findIndex(x => x === null);
+      if (freePool !== -1) poolItems[freePool] = item;
+      else poolItems.push(item);
+      slotItems[sIdx] = null;
+      renderOrderBoard();
+    }
+
+    function dropToSlot(e, targetSlotIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (!draggedData) return;
+
+      if (draggedData.from === 'pool') {
+        const incoming = poolItems[draggedData.index];
+        const existing = slotItems[targetSlotIdx];
+        slotItems[targetSlotIdx] = incoming;
+        poolItems[draggedData.index] = existing;
+      } else if (draggedData.from === 'slot') {
+        const temp = slotItems[targetSlotIdx];
+        slotItems[targetSlotIdx] = slotItems[draggedData.index];
+        slotItems[draggedData.index] = temp;
+      }
+      draggedData = null;
+      renderOrderBoard();
+    }
+
+    function dropToPool(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (draggedData && draggedData.from === 'slot') {
+        returnSlotToPool(draggedData.index);
+        draggedData = null;
+      }
+    }
+
+    function checkOrderLevel() {
+      const fb = document.getElementById('order-feedback');
+      fb.classList.remove('hidden');
+
+      if (slotItems.includes(null)) {
+        fb.className = 'rounded-2xl p-4 border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm';
+        fb.textContent = '⚠️ Mai ai sloturi goale! Pune toate piesele în ordine înainte să verifici.';
+        return;
+      }
+
+      let allGood = true;
+      for (let i = 0; i < slotItems.length; i++) {
+        if (slotItems[i].correctIndex !== i) {
+          allGood = false;
+          break;
+        }
+      }
+
+      if (allGood) {
+        addXP(60, ORDER_LEVELS[orderIdx].id);
+        const hasNext = orderIdx + 1 < ORDER_LEVELS.length;
+        fb.className = 'rounded-2xl p-4 border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 text-sm flex flex-wrap items-center justify-between gap-3';
+        fb.innerHTML = `
+          <div>🎉 <strong>Perfect! (+60 XP)</strong> Ordinea apelurilor sistem este 100% corectă!</div>
+          ${hasNext ? `<button onclick="loadOrderLevel(${orderIdx + 1})" class="px-4 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Nivelul Următor →</button>` : `<span class="text-xs font-mono text-emerald-400">Ai terminat toate nivelurile! 🏆</span>`}
+        `;
+      } else {
+        resetStreak();
+        fb.className = 'rounded-2xl p-4 border border-rose-500/40 bg-rose-500/10 text-rose-200 text-sm';
+        fb.textContent = '❌ Ordinea nu este încă corectă. Verifică: mai întâi socket(), apoi bind() (dacă ascultă), apoi listen/accept sau recvfrom/sendto!';
+      }
+    }
+
+    // ==================== DATA: 3. JOC 2 - COMPLETEAZĂ CODUL ====================
+    const BLANK_EXERCISES = [
+      {
+        id: 'blk_1',
+        title: '1. Alegerea tipului de Socket și a adresei de bind',
+        subtitle: 'Vrem să pornim un server UDP care ascultă pe toate interfețele de rețea.',
+        file: 'udp_server.c',
+        lines: [
+          { text: 'int u = socket(AF_INET, ', blank: { options: ['SOCK_DGRAM', 'SOCK_STREAM', 'AF_INET'], answer: 'SOCK_DGRAM' }, after: ', 0);' },
+          { text: 'server.sin_family = AF_INET;' },
+          { text: 'server.sin_port = htons(atoi(argv[1]));' },
+          { text: 'server.sin_addr.s_addr = ', blank: { options: ['INADDR_ANY', 'inet_addr("127.0.0.1")', 'AF_INET'], answer: 'INADDR_ANY' }, after: ';' },
+          { text: 'bind(u, (struct sockaddr *)&server, sizeof(server));' }
+        ],
+        explanation: 'UDP folosește SOCK_DGRAM, iar la bind() pe server punem mereu INADDR_ANY ca să accepte pachete atât de pe localhost, cât și din rețea.'
+      },
+      {
+        id: 'blk_2',
+        title: '2. Valoare vs Adresă la UDP (l vs &l)',
+        subtitle: 'Atenție la ultimul parametru din sendto și recvfrom!',
+        file: 'udp_dialog.c',
+        lines: [
+          { text: 'socklen_t l = sizeof(client);' },
+          { text: 'recvfrom(u, buf, sizeof(buf), 0, (struct sockaddr *)&client, ', blank: { options: ['&l', 'l', 'sizeof(l)'], answer: '&l' }, after: ');' },
+          { text: 'sendto(u, "OK", 3, 0, (struct sockaddr *)&client, ', blank: { options: ['l', '&l', '0'], answer: 'l' }, after: ');' }
+        ],
+        explanation: 'La recvfrom() sistemul de operare scrie dimensiunea adresei în l, deci cere &l. La sendto() doar citește dimensiunea, deci cere l.'
+      },
+      {
+        id: 'blk_3',
+        title: '3. Funcția proprie my_hton (fără biblioteci)',
+        subtitle: 'Cum inversăm cei 2 octeți ai unui uint16_t folosind operații pe biți?',
+        file: 'my_hton.c',
+        lines: [
+          { text: 'uint16_t my_hton(uint16_t x) {' },
+          { text: '  return (x << ', blank: { options: ['8', '4', '16'], answer: '8' }, after: ') | (x >> 8);' },
+          { text: '}' }
+        ],
+        explanation: 'Un octet are 8 biți (2 cifre hexazecimale), deci deplasăm cu 8 poziții la stânga și la dreapta!'
+      },
+      {
+        id: 'blk_4',
+        title: '4. Specificatori de formatare în printf / scanf',
+        subtitle: 'Afișăm IP-ul (șir de caractere) și portul (uint16_t) partenerului.',
+        file: 'format.c',
+        lines: [
+          { text: 'char ip[32]; uint16_t port;' },
+          { text: 'printf("Partener: ', blank: { options: ['%s:%hu', '%s:%d', '%c:%hu'], answer: '%s:%hu' }, after: '\\n", ip, port);' },
+          { text: 'strcpy(ip, inet_ntoa(', blank: { options: ['client.sin_addr', 'client.sin_addr.s_addr', '&client'], answer: 'client.sin_addr' }, after: '));' }
+        ],
+        explanation: 'uint16_t folosește %hu (half unsigned), iar inet_ntoa() primește structura client.sin_addr (fără .s_addr).'
+      },
+      {
+        id: 'blk_5',
+        title: '5. Server Concurent: Cine închide ce după fork()?',
+        subtitle: 'Evită scurgerile de descriptori și procesele zombie.',
+        file: 'fork_server.c',
+        lines: [
+          { text: 'int c = accept(s, (struct sockaddr *)&client, &l);' },
+          { text: 'if (fork() == 0) {' },
+          { text: '  close(', blank: { options: ['s', 'c', '0'], answer: 's' }, after: '); // copilul nu asculta clienți noi' },
+          { text: '  deservire_client(c);' },
+          { text: '  return 0;' },
+          { text: '}' },
+          { text: 'close(', blank: { options: ['c', 's', '1'], answer: 'c' }, after: '); // parintele trece la urmatorul client' }
+        ],
+        explanation: 'Copilul închide socketul de ascultare s, iar părintele închide socketul clientului c.'
+      },
+      {
+        id: 'blk_6',
+        title: '6. Trimiterea corectă a unui șir de caractere pe TCP',
+        subtitle: 'Asigură-te că serverul știe unde se termină șirul pe stream-ul TCP.',
+        file: 'tcp_send.c',
+        lines: [
+          { text: 'char sir[100];' },
+          { text: 'fgets(sir, sizeof(sir), stdin);' },
+          { text: 'sir[strlen(sir) - 1] = ', blank: { options: ["'\\0'", "'\\n'", "' '"], answer: "'\\0'" }, after: ';' },
+          { text: 'send(c, sir, ', blank: { options: ['strlen(sir) + 1', 'strlen(sir)', 'sizeof(sir)'], answer: 'strlen(sir) + 1' }, after: ', 0);' }
+        ],
+        explanation: 'Înlocuim Enter-ul (\\n) cu \\0 și trimitem strlen(sir) + 1 octeți ca să ajungă și caracterul null pe fir!'
+      }
+    ];
+
+    let blankIdx = 0;
+
+    function loadBlankExercise(idx) {
+      blankIdx = idx;
+      const ex = BLANK_EXERCISES[idx];
+      document.getElementById('blank-idx').textContent = idx + 1;
+      document.getElementById('blank-total').textContent = BLANK_EXERCISES.length;
+      document.getElementById('blank-title').textContent = ex.title;
+      document.getElementById('blank-subtitle').textContent = ex.subtitle;
+      document.getElementById('blank-file').textContent = ex.file;
+      document.getElementById('blank-feedback').className = 'text-xs sm:text-sm font-medium text-slate-400';
+      document.getElementById('blank-feedback').textContent = 'Completează toate spațiile și apasă pe Verifică.';
+
+      const area = document.getElementById('blank-code-area');
+      area.innerHTML = '';
+
+      ex.lines.forEach((line, lIdx) => {
+        const row = document.createElement('div');
+        row.className = 'whitespace-pre flex flex-wrap items-center';
+
+        const prefix = document.createElement('span');
+        prefix.className = 'text-slate-200';
+        prefix.textContent = line.text;
+        row.appendChild(prefix);
+
+        if (line.blank) {
+          const select = document.createElement('select');
+          select.id = `blank-sel-${lIdx}`;
+          select.className = 'mx-1 px-2 py-0.5 rounded-lg bg-[#1a2333] border border-purple-500/50 text-purple-300 font-mono text-xs sm:text-sm focus:outline-none focus:border-purple-400 cursor-pointer';
+
+          const defaultOpt = document.createElement('option');
+          defaultOpt.value = '';
+          defaultOpt.textContent = '--- alege ---';
+          select.appendChild(defaultOpt);
+
+          // Amestecă opțiunile
+          const shuffled = [...line.blank.options].sort(() => Math.random() - 0.5);
+          shuffled.forEach(opt => {
+            const o = document.createElement('option');
+            o.value = opt;
+            o.textContent = opt;
+            select.appendChild(o);
+          });
+          row.appendChild(select);
+
+          if (line.after) {
+            const suffix = document.createElement('span');
+            suffix.className = 'text-slate-200';
+            suffix.textContent = line.after;
+            row.appendChild(suffix);
+          }
+        }
+        area.appendChild(row);
+      });
+    }
+
+    function checkBlankExercise() {
+      const ex = BLANK_EXERCISES[blankIdx];
+      let allAnswered = true;
+      let allCorrect = true;
+
+      ex.lines.forEach((line, lIdx) => {
+        if (!line.blank) return;
+        const sel = document.getElementById(`blank-sel-${lIdx}`);
+        if (!sel.value) allAnswered = false;
+        if (sel.value !== line.blank.answer) {
+          allCorrect = false;
+          sel.classList.remove('border-purple-500/50', 'border-emerald-500');
+          sel.classList.add('border-rose-500', 'text-rose-300');
+        } else {
+          sel.classList.remove('border-purple-500/50', 'border-rose-500', 'text-rose-300');
+          sel.classList.add('border-emerald-500', 'text-emerald-300');
+        }
+      });
+
+      const fb = document.getElementById('blank-feedback');
+      if (!allAnswered) {
+        fb.className = 'text-xs sm:text-sm font-medium text-amber-400';
+        fb.textContent = '⚠️ Alege o opțiune în toate căsuțele înainte să verifici!';
+        return;
+      }
+
+      if (allCorrect) {
+        addXP(45, ex.id);
+        fb.className = 'text-xs sm:text-sm font-medium text-emerald-400';
+        fb.textContent = `✅ Corect! (+45 XP) ${ex.explanation}`;
+      } else {
+        resetStreak();
+        fb.className = 'text-xs sm:text-sm font-medium text-rose-400';
+        fb.textContent = '❌ Căsuțele marcate cu roșu sunt greșite. Mai încearcă!';
+      }
+    }
+
+    function prevBlank() {
+      loadBlankExercise((blankIdx - 1 + BLANK_EXERCISES.length) % BLANK_EXERCISES.length);
+    }
+    function nextBlank() {
+      loadBlankExercise((blankIdx + 1) % BLANK_EXERCISES.length);
+    }
+
+    // ==================== DATA: 4. JOC 3 - BOSS FIGHT (BUG HUNTER) ====================
+    const BUG_CHALLENGES = [
+      {
+        id: 'bug_1',
+        title: 'Boss 1: Clientul TCP care nu se compilează',
+        scenario: 'Studentul a vrut să se conecteze la server, dar compilatorul dă eroare la connect(). Găsește linia greșită!',
+        bugLine: 5,
+        lines: [
+          'struct sockaddr_in server;',
+          'memset(&server, 0, sizeof(server));',
+          'server.sin_family = AF_INET;',
+          'server.sin_port = htons(atoi(argv[2]));',
+          'server.sin_addr.s_addr = inet_addr(argv[1]);',
+          'int c = connect((struct sockaddr *)&server, sizeof(server), 0);',
+          'send(c, "salut", 6, 0);'
+        ],
+        options: [
+          { text: 'int c = socket(AF_INET, SOCK_STREAM, 0); connect(c, (struct sockaddr *)&server, sizeof(server));', correct: true },
+          { text: 'int c = bind((struct sockaddr *)&server, sizeof(server));', correct: false },
+          { text: 'connect(AF_INET, (struct sockaddr *)&server, sizeof(server));', correct: false }
+        ],
+        explanation: 'connect() NU creează socketul! Trebuie mai întâi int c = socket(AF_INET, SOCK_STREAM, 0); și apoi connect(c, ...).'
+      },
+      {
+        id: 'bug_2',
+        title: 'Boss 2: Blocaj infinit la recv() cu MSG_WAITALL',
+        scenario: 'Clientul trimite "salut" (6 octeți), serverul răspunde cu "tulas" (6 octeți), dar clientul rămâne blocat pe veci!',
+        bugLine: 4,
+        lines: [
+          'char sir[150] = "salut", rez[150];',
+          'send(c, sir, strlen(sir) + 1, 0);',
+          '// Serverul trimite inapoi 6 octeti ("tulas\\0")',
+          'recv(c, rez, sizeof(rez), MSG_WAITALL);',
+          'printf("Oglindit: %s\\n", rez);'
+        ],
+        options: [
+          { text: 'recv(c, rez, sizeof(rez), 0); // fara MSG_WAITALL pe tot bufferul de 150!', correct: true },
+          { text: 'recv(c, rez, 150, MSG_WAITALL);', correct: false },
+          { text: 'send(c, sir, 150, MSG_WAITALL);', correct: false }
+        ],
+        explanation: 'MSG_WAITALL pe sizeof(rez) (150 octeți) așteaptă să primească fix 150 de octeți. Cum serverul trimite doar 6, recv() nu mai iese niciodată!'
+      },
+      {
+        id: 'bug_3',
+        title: 'Boss 3: Eroare la bind() în Server',
+        scenario: 'Serverul TCP dă mereu "Eroare la bind" imediat cum îl pornești.',
+        bugLine: 4,
+        lines: [
+          'int s = socket(AF_INET, SOCK_STREAM, 0);',
+          'struct sockaddr_in server;',
+          'memset(&server, 0, sizeof(server));',
+          'server.sin_family = AF_INET;',
+          'server.sin_addr.s_addr = AF_INET;',
+          'server.sin_port = htons(atoi(argv[1]));',
+          'bind(s, (struct sockaddr *)&server, sizeof(server));'
+        ],
+        options: [
+          { text: 'server.sin_addr.s_addr = INADDR_ANY;', correct: true },
+          { text: 'server.sin_addr.s_addr = SOCK_STREAM;', correct: false },
+          { text: 'server.sin_addr.s_addr = htons(INADDR_ANY);', correct: false }
+        ],
+        explanation: 'Ai pus AF_INET (familia de protocoale) în câmpul de adresă IP! Acolo trebuie INADDR_ANY.'
+      },
+      {
+        id: 'bug_4',
+        title: 'Boss 4: Pachetele UDP nu ajung niciodată la client',
+        scenario: 'În jocul Fazan, serverul trimite primul cuvânt pe UDP la portul 9001 al clientului, dar recvfrom() din client nu primește nimic!',
+        bugLine: 2,
+        lines: [
+          'int u = socket(AF_INET, SOCK_DGRAM, 0);',
+          'struct sockaddr_in srv_udp;',
+          '// Clientul intra direct in recvfrom fara bind()',
+          'recvfrom(u, cuv, sizeof(cuv), 0, (struct sockaddr *)&srv_udp, &l);',
+          'printf("Server: %s\\n", cuv);'
+        ],
+        options: [
+          { text: 'bind(u, (struct sockaddr *)&client_udp, sizeof(client_udp)); // inainte de recvfrom!', correct: true },
+          { text: 'listen(u, 5); // pe socketul UDP', correct: false },
+          { text: 'connect(u, (struct sockaddr *)&srv_udp, sizeof(srv_udp));', correct: false }
+        ],
+        explanation: 'Cel care așteaptă PRIMUL pe UDP trebuie obligatoriu să facă bind() pe portul său local, altfel portul e închis și OS-ul aruncă pachetul!'
+      },
+      {
+        id: 'bug_5',
+        title: 'Boss 5: Eroare de compilare la inet_ntoa()',
+        scenario: 'Serverul încearcă să extragă IP-ul clientului conectat în accept(), dar gcc refuză să compileze.',
+        bugLine: 3,
+        lines: [
+          'socklen_t l = sizeof(client);',
+          'int c = accept(s, (struct sockaddr *)&client, &l);',
+          'char ip[32];',
+          'strcpy(ip, inet_ntoa(client.sin_addr.s_addr));',
+          'printf("Client IP: %s\\n", ip);'
+        ],
+        options: [
+          { text: 'strcpy(ip, inet_ntoa(client.sin_addr));', correct: true },
+          { text: 'strcpy(ip, inet_addr(client.sin_addr));', correct: false },
+          { text: 'strcpy(ip, ntohs(client.sin_addr.s_addr));', correct: false }
+        ],
+        explanation: 'inet_ntoa() primește toată structura struct in_addr (adică client.sin_addr), NU câmpul .s_addr!'
+      },
+      {
+        id: 'bug_6',
+        title: 'Boss 6: Funcție void care returnează valoare',
+        scenario: 'În deservire_client, dacă apare o eroare vrem să ieșim din funcție, dar compilatorul dă avertisment/eroare.',
+        bugLine: 3,
+        lines: [
+          'void deservire_client(int c) {',
+          '  if (c < 0) {',
+          '    printf("Eroare socket!\\n");',
+          '    return 1;',
+          '  }',
+          '  close(c);',
+          '}'
+        ],
+        options: [
+          { text: 'return; // functia este void, nu returneaza int', correct: true },
+          { text: 'return 0;', correct: false },
+          { text: 'break;', correct: false }
+        ],
+        explanation: 'Într-o funcție declarată void, ieși cu simplu return; (fără număr).'
+      },
+      {
+        id: 'bug_7',
+        title: 'Boss 7: Porturile nu se potrivesc în rețea',
+        scenario: 'Serverul ascultă pe portul 8888, clientul se conectează la 8888, dar conexiunea e refuzată (Connection refused)!',
+        bugLine: 3,
+        lines: [
+          'struct sockaddr_in server;',
+          'memset(&server, 0, sizeof(server));',
+          'server.sin_family = AF_INET;',
+          'server.sin_port = atoi(argv[1]);',
+          'server.sin_addr.s_addr = INADDR_ANY;'
+        ],
+        options: [
+          { text: 'server.sin_port = htons(atoi(argv[1]));', correct: true },
+          { text: 'server.sin_port = htonl(atoi(argv[1]));', correct: false },
+          { text: 'server.sin_port = inet_addr(argv[1]);', correct: false }
+        ],
+        explanation: 'Portul este pe 16 biți (uint16_t) și trebuie convertit din Host Byte Order în Network Byte Order cu htons() (sau my_hton)!'
+      }
+    ];
+
+    let bugIdx = 0;
+
+    function loadBugChallenge(idx) {
+      bugIdx = idx;
+      const boss = BUG_CHALLENGES[idx];
+      document.getElementById('bug-idx').textContent = idx + 1;
+      document.getElementById('bug-total').textContent = BUG_CHALLENGES.length;
+      document.getElementById('bug-title').textContent = boss.title;
+      document.getElementById('bug-scenario').textContent = boss.scenario;
+
+      const diag = document.getElementById('bug-diagnostic-area');
+      diag.innerHTML = `<p class="text-slate-400">👈 Dă click pe linia din cod care crezi că provoacă problema.</p>`;
+
+      const container = document.getElementById('bug-lines-container');
+      container.innerHTML = '';
+
+      boss.lines.forEach((lineText, lIdx) => {
+        const lineBtn = document.createElement('button');
+        lineBtn.id = `bug-line-${lIdx}`;
+        lineBtn.className = 'w-full text-left px-3 py-2 rounded-xl border border-transparent hover:border-rose-500/40 hover:bg-rose-500/10 transition flex items-center gap-3 group';
+        lineBtn.innerHTML = `
+          <span class="text-slate-600 group-hover:text-rose-400 select-none w-5 text-right">${lIdx + 1}</span>
+          <span class="text-slate-200 whitespace-pre">${escapeHTML(lineText)}</span>
+        `;
+        lineBtn.onclick = () => selectBugLine(lIdx);
+        container.appendChild(lineBtn);
+      });
+    }
+
+    function selectBugLine(lIdx) {
+      const boss = BUG_CHALLENGES[bugIdx];
+      const diag = document.getElementById('bug-diagnostic-area');
+
+      // Reset stiluri linii
+      boss.lines.forEach((_, i) => {
+        const el = document.getElementById(`bug-line-${i}`);
+        el.classList.remove('border-rose-500', 'bg-rose-500/15', 'border-amber-500', 'bg-amber-500/10');
+      });
+
+      const clickedEl = document.getElementById(`bug-line-${lIdx}`);
+
+      if (lIdx !== boss.bugLine) {
+        resetStreak();
+        clickedEl.classList.add('border-amber-500', 'bg-amber-500/10');
+        diag.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs sm:text-sm">
+            ⚠️ <strong>Linia ${lIdx + 1} este corectă!</strong> Nu acolo este bug-ul. Mai uită-te o dată la cod și alege altă linie.
+          </div>
+        `;
+        return;
+      }
+
+      // A găsit linia cu bug! Afișează opțiunile de reparație
+      clickedEl.classList.add('border-rose-500', 'bg-rose-500/15');
+      let optsHTML = `
+        <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs mb-3">
+          🎯 <strong>Ai prins linia vinovată (Linia ${lIdx + 1})!</strong> Alege cum o repari:
+        </div>
+        <div class="space-y-2">
+      `;
+
+      const shuffledOpts = [...boss.options].sort(() => Math.random() - 0.5);
+      shuffledOpts.forEach((opt, oIdx) => {
+        optsHTML += `
+          <button onclick="verifyBugFix(${opt.correct})" class="w-full text-left p-3 rounded-xl bg-[#1a2333] hover:bg-slate-800 border border-[#263248] hover:border-emerald-400 font-mono text-xs text-slate-200 transition">
+            ${escapeHTML(opt.text)}
+          </button>
+        `;
+      });
+      optsHTML += `</div><div id="bug-fix-result" class="mt-3"></div>`;
+      diag.innerHTML = optsHTML;
+    }
+
+    function verifyBugFix(isCorrect) {
+      const boss = BUG_CHALLENGES[bugIdx];
+      const resEl = document.getElementById('bug-fix-result');
+
+      if (isCorrect) {
+        addXP(80, boss.id);
+        const hasNext = bugIdx + 1 < BUG_CHALLENGES.length;
+        resEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-emerald-200 text-xs sm:text-sm space-y-2">
+            <div>🏆 <strong>Boss învins! (+80 XP)</strong></div>
+            <p class="text-slate-300">${boss.explanation}</p>
+            ${hasNext ? `<button onclick="nextBug()" class="mt-2 px-4 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Următorul Boss →</button>` : ''}
+          </div>
+        `;
+      } else {
+        resetStreak();
+        resEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-200 text-xs">
+            ❌ Reparația asta nu rezolvă problema. Încearcă altă variantă de mai sus!
+          </div>
+        `;
+      }
+    }
+
+    function prevBug() {
+      loadBugChallenge((bugIdx - 1 + BUG_CHALLENGES.length) % BUG_CHALLENGES.length);
+    }
+    function nextBug() {
+      loadBugChallenge((bugIdx + 1) % BUG_CHALLENGES.length);
+    }
+
+    // ==================== UTILS & INIT ====================
+    function escapeHTML(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    window.onload = function () {
+      selectTemplate('tcp_server');
+      loadTypeDrill(0);
+      loadOrderLevel(0);
+      loadBlankExercise(0);
+      loadBugChallenge(0);
+      updateHUD();
+    };
+  </script>
+</body>
+</html>

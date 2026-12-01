@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="658855eb-0ead-48ac-ba8b-e54aa875c8e7" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/../seminar5_acasa/src/domain/CriteriaUser.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../seminar5_acasa/src/ex/functional/Area.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../seminar5_acasa/src/ex/functional/AreaDemo.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../seminar5_acasa/src/ex/functional/Circle.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../seminar5_acasa/src/ex/functional/Square.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../../../Probability and Statistics/Labs/Lab4/ex1.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/../../../Probability and Statistics/Labs/Lab4/ex2.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../../../FirstYear/sem1/FundamenteleProgramarii" beforeDir="false" afterPath="$PROJECT_DIR$/../../../../../FirstYear/sem1/FundamenteleProgramarii" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../Labs/lab2/readme.txt" beforeDir="false" afterPath="$PROJECT_DIR$/../../Labs/lab2/readme.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../Labs/lab2/src/Test.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../Labs/lab2/src/Test.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../Labs/lab2/src/domain/validator/UserValidator.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../Labs/lab2/src/domain/validator/UserValidator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../Labs/lab2/src/repository/AbstractFileRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../Labs/lab2/src/repository/AbstractFileRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../Labs/lab2/src/repository/factory/RepositoryFactory.java" beforeDir="false" afterPath="$PROJECT_DIR$/../../Labs/lab2/src/repository/factory/RepositoryFactory.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/.idea/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/.idea/misc.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/.idea/modules.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/.idea/vcs.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Lab3.iml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/data/users.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/resources/config.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/Main.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/domain/Entity.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/domain/User.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/domain/validators/UserValidator.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/domain/validators/UserValidatorStrict.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/domain/validators/ValidationException.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/domain/validators/Validator.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/ex/functional/Arie.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/ex/functional/Cerc.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/ex/functional/G11.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/ex/functional/Patrat.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/ex/functional/TestArie.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/repository/InMemoryRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/repository/Repository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/repository/db/UserDBRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/repository/factory/RepositoryFactory.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/repository/factory/RepositoryType.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/repository/file/AbstractFileRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/repository/file/UserFileRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar 5-start/src/util/MyCollections.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../seminar5/Seminar5.pdf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../../Database Systems/Seminars/Seminar2/SQLQuery1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/../../../Database Systems/Seminars/Seminar2/SQLQuery1.sql" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="30" />
+  </component>
+  <component name="ExternalProjectsData">
+    <projectState path="$PROJECT_DIR$">
+      <ProjectState />
+    </projectState>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/../../../../.." />
+  </component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0000001594936847" />
+      <entry key="MS500" value="1.048467790938122" />
+      <entry key="S2" value="1.9044897720949887" />
+      <entry key="S5" value="3.1033908183681453" />
+      <entry key="S10" value="4.482104709125354" />
+      <entry key="S30" value="8.119049518608545" />
+      <entry key="S60" value="11.646159544948842" />
+      <entry key="M2" value="15.315313603270223" />
+      <entry key="M5" value="18.812953547649425" />
+      <entry key="M10" value="20.303559583095176" />
+      <entry key="M15" value="20.844655846245256" />
+      <entry key="M30" value="21.409732582818386" />
+      <entry key="H1" value="21.701639327482486" />
+      <entry key="H2" value="21.85000293215189" />
+      <entry key="H4" value="21.924796020034798" />
+      <entry key="D1" value="21.987437361282893" />
+      <entry key="W1" value="21.998204634476668" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="8.472440576670948E-17" />
+      <entry key="MS500" value="6.10381983930293E-4" />
+      <entry key="S2" value="0.15798554165376943" />
+      <entry key="S5" value="0.577398721742651" />
+      <entry key="S10" value="1.3574964968611698" />
+      <entry key="S30" value="4.22295251063519" />
+      <entry key="S60" value="7.344182428079639" />
+      <entry key="M2" value="10.72120093881179" />
+      <entry key="M5" value="13.994474706861832" />
+      <entry key="M10" value="15.398244151749603" />
+      <entry key="M15" value="15.908719677754975" />
+      <entry key="M30" value="16.442253858268376" />
+      <entry key="H1" value="16.718026042948352" />
+      <entry key="H2" value="16.858228293168747" />
+      <entry key="H4" value="16.928916762916774" />
+      <entry key="D1" value="16.98812527681231" />
+      <entry key="W1" value="16.998302935745073" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.42928271822027225" />
+      <entry key="MS500" value="0.8521505582979872" />
+      <entry key="S2" value="1.651635708104467" />
+      <entry key="S5" value="3.1536800902579265" />
+      <entry key="S10" value="5.341203414876302" />
+      <entry key="S30" value="12.014905979775502" />
+      <entry key="S60" value="18.76409019172137" />
+      <entry key="M2" value="25.89303297562597" />
+      <entry key="M5" value="32.73885734177883" />
+      <entry key="M10" value="35.6651752905039" />
+      <entry key="M15" value="36.72839269337042" />
+      <entry key="M30" value="37.83920142178418" />
+      <entry key="H1" value="38.41319718448555" />
+      <entry key="H2" value="38.7049779209742" />
+      <entry key="H4" value="38.85208129089285" />
+      <entry key="D1" value="38.975290047378024" />
+      <entry key="W1" value="38.99646861210946" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo"><![CDATA[{
+  "customColor": "",
+  "associatedIndex": 8
+}]]></component>
+  <component name="ProjectId" id="3MExGBIBN9FIXlp7RdvAUOpk840" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "git-widget-placeholder": "main",
+    "junie.onboarding.icon.badge.shown": "true",
+    "kotlin-language-version-configured": "true",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "to.speed.mode.migration.done": "true",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-37e91769500f-intellij.indexing.shared.core-IU-261.26222.65" />
+        <option value="bundled-js-predefined-d6986cc7102b-31caf2ab9e3c-JavaScript-IU-261.26222.65" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="658855eb-0ead-48ac-ba8b-e54aa875c8e7" name="Changes" comment="" />
+      <created>1794929433854</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1794929433854</updated>
+      <workItem from="1794929438547" duration="2007000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

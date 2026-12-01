@@ -174,3 +174,31 @@ AND A.id_a IN
 
 )
 
+
+
+
+-- 1. Nota maximă primită de fiecare atracție și numele atracției (doar cele cu note)
+SELECT A.nume_a, MAX(N.nota) AS nota_maxima
+FROM Atractii A
+INNER JOIN Note N ON A.id_a = N.id_a
+GROUP BY A.id_a, A.nume_a;
+
+-- 2. Nota minimă primită de fiecare atracție și numele atracției (doar cele cu note)
+SELECT A.nume_a, MIN(N.nota) AS nota_minima
+FROM Atractii A
+INNER JOIN Note N ON A.id_a = N.id_a
+GROUP BY A.id_a, A.nume_a;
+
+-- 3. Numele și adresa de email a vizitatorilor care nu aparțin niciunei categorii
+SELECT nume_v, email
+FROM Vizitatori
+WHERE id_c IS NULL;
+
+-- 4. Numele și descrierea atracțiilor care aparțin unei secțiuni (cod nenul)
+-- Notă: În slide este menționat "categorie", dar în schemă atracțiile au legătură directă cu secțiunile (id_s)
+SELECT nume_a, descriere
+FROM Atractii
+WHERE id_s IS NOT NULL;
+
+
+

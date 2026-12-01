@@ -7,7 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
+import java.util.stream.IntStream;
 
 /**
  * Abstract generic file repository coordinating file persistence.
@@ -35,8 +35,8 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
     }
 
     /**
-     * Reads all entities from the text file into memory.
-     * Corrupted lines are reported and skipped.
+     * Reads all entities from the text file into memory using Streams and indexes.
+     * Corrupted lines are reported with their line index and skipped.
      */
     private void loadFromFile() {
         Path path = Path.of(fileName);
@@ -44,14 +44,17 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
             return;
         }
 
-        try (Stream<String> lines = Files.lines(path)) {
-            lines.filter(line -> !line.isBlank())
-                    .forEach(line -> {
+        try {
+            List<String> lines = Files.readAllLines(path);
+            IntStream.range(0, lines.size())
+                    .filter(index -> !lines.get(index).isBlank())
+                    .forEach(index -> {
+                        String line = lines.get(index);
                         try {
                             E entity = extractEntity(line);
                             super.add(entity);
                         } catch (RepositoryException e) {
-                            System.err.println("Skipping corrupted line in " + fileName + ": " + e.getMessage());
+                            System.err.println("Skipping corrupted line " + (index + 1) + " in " + fileName + ": " + e.getMessage());
                         }
                     });
         } catch (IOException e) {
@@ -77,7 +80,7 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
     protected abstract String createEntityAsString(E entity);
 
     /**
-     * Rewrites all in-memory entities back to the text file.
+     * Rewrites all in-memory entities back to the text file using Stream API.
      */
     private void writeToFile() {
         Path path = Path.of(fileName);
@@ -91,7 +94,7 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
         }
 
         List<String> lines = entities.values().stream()
-                .map(entity -> createEntityAsString(entity))
+                .map(this::createEntityAsString)
                 .toList();
 
         try {
